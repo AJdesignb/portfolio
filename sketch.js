@@ -20,6 +20,7 @@ let BCimg;
 let MAimg;
 let SAimg;
 let HWimg;
+let KRimg;
 
 let bgimg;
 let Starimg;
@@ -47,6 +48,7 @@ const hoshLink = "hoshruba.html";
 const daredevilLink = "daredevil.html";
 const printLink = "printproduction.html";
 const haywardsLink = "haywards.html";
+const karigarLink = "karigar.html";
 
 // Per-project keyword-pill state, keyed by project id.
 // { reveal: 0..1 eased opacity/offset, open: latched bool }
@@ -82,13 +84,15 @@ let ppImgArea = {};
 let ppTitleArea = {};
 let MBimgArea = {};
 let bbTitleArea = {};
+let krImgArea = {};
+let krTitleArea = {};
 
 let stars = [];
 const STAR_COUNT = 600;
 
 let scaleFactor = 1;
 let canvasWidth = 1600;
-let canvasHeight = 4090;
+let canvasHeight = 4890;
 
 function preload() {
   font = loadFont("Rosean.ttf");
@@ -117,6 +121,9 @@ function preload() {
   logoHoegaarden  = loadImage("Hoegaarden Logo PMS.png");
 
   HWimg = loadImage("Haywards cover.png");
+
+  // Karigar tile image (landscape card art)
+  KRimg = loadImage("karigar-img/karigar-card.png", () => {}, () => {});
 }
 
 function setup() {
@@ -152,7 +159,7 @@ function setup() {
 
 function calculateCanvasSize() {
   const baseWidth = 1600;
-  const baseHeight = 4090;
+  const baseHeight = 4890;
   
   if (windowWidth < 768) {
     scaleFactor = 0.4;
@@ -261,12 +268,12 @@ function draw() {
   const projectsBaseOffset = 20 * scaleFactor;
   push();
   translate(0, contentPush + projectsBaseOffset);
-  drawBalancingConnections();  // draws all 8 project cards
+  drawBalancingConnections();  // draws all 11 project cards
   pop();
 
   // Shift all project hit-areas by the same offset so clicks/hovers stay aligned
   const _areaShift = contentPush + projectsBaseOffset;
-  const _areas = [bcImgArea, bcTitleArea, momentsImgArea, momentsTitleArea,
+  const _areas = [krImgArea, krTitleArea, bcImgArea, bcTitleArea, momentsImgArea, momentsTitleArea,
     saImgArea, saTitleArea, hsImgArea, hsTitleArea, hoshImgArea, hoshTitleArea,
     ddImgArea, ddTitleArea, hwImgArea, hwTitleArea, ppImgArea, ppTitleArea,
     MBimgArea, bbTitleArea];
@@ -374,6 +381,11 @@ function draw() {
     isHovering = true;
   }
 
+  if (mouseX >= krImgArea.x && mouseX <= krImgArea.x + krImgArea.w &&
+      mouseY >= krImgArea.y && mouseY <= krImgArea.y + krImgArea.h) {
+    isHovering = true;
+  }
+
   if (mouseX >= 1200 * scaleFactor && mouseX <= 1200 * scaleFactor + 60 * scaleFactor &&
       mouseY >= 1045 * scaleFactor && mouseY <= 1045 * scaleFactor + 60 * scaleFactor) {
     isHovering = true;
@@ -389,7 +401,7 @@ function draw() {
   image(
     IllusR,
     0 * scaleFactor,
-    3420 * scaleFactor, 
+    4220 * scaleFactor, 
     1600 * scaleFactor, 
     650 * scaleFactor
   );
@@ -893,6 +905,54 @@ function drawProjectCard(cfg) {
     fill(lerp(248, 0, t), lerp(244, 0, t), lerp(236, 0, t), lerp(220, 255, t));
     text(cfg.desc, colX, ty, colW, ch);
 
+  } else if (cfg.imgBleed) {
+    // ── STACKED, EDGE-TO-EDGE: image fills the full card width and bleeds to
+    //    the top/side edges, clipped to the card's rounded top corners. ──
+    const fw = cw * imgScale;
+    const fh = fw / imgAr;
+    const fx = cx + (cw - fw) / 2;
+    const fy = cy + (cfg.imgOffsetY || 0) * scaleFactor;
+    const imgBottom = fy + fh;
+    push();
+    // Clip to the card rectangle (rounded corners) so the image can't spill out.
+    drawingContext.save();
+    drawingContext.beginPath();
+    if (typeof drawingContext.roundRect === "function") {
+      drawingContext.roundRect(cx, cy, cw, ch, r);
+    } else {
+      drawingContext.rect(cx, cy, cw, ch); // fallback: square clip
+    }
+    drawingContext.clip();
+    image(cfg.img, fx, fy, fw, fh);
+    drawingContext.restore();
+    pop();
+
+    // divider
+    stroke(255, 255, 255, 45);
+    strokeWeight(0.8 * scaleFactor);
+    line(cx + 20 * scaleFactor, imgBottom + 16 * scaleFactor,
+         cx + cw - 20 * scaleFactor, imgBottom + 16 * scaleFactor);
+
+    // keyword pills (centered rows)
+    noStroke();
+    let ky = drawPills(cx, cw, imgBottom + 30 * scaleFactor);
+
+    // title
+    let ty = ky + 16 * scaleFactor;
+    const titleLead = 40 * scaleFactor;
+    textFont(font); textSize(43 * scaleFactor); textAlign(CENTER, TOP);
+    textLeading(titleLead);
+    fill(lerp(248, 0, t), lerp(244, 0, t), lerp(236, 0, t));
+    text(cfg.title, cx + cw / 2, ty);
+
+    // description
+    const titleLines = String(cfg.title).split("\n").length;
+    ty += 46 * scaleFactor + (titleLines - 1) * titleLead;
+    textFont(fontB); textSize(23 * scaleFactor); textAlign(CENTER, TOP);
+    textLeading(28 * scaleFactor);
+    fill(lerp(248, 0, t), lerp(244, 0, t), lerp(236, 0, t), lerp(220, 255, t));
+    text(cfg.desc, cx + 30 * scaleFactor, ty, cw - 60 * scaleFactor, textH);
+
   } else {
     // ── STACKED (default): image top, content bottom ──
     const inset = 1 * scaleFactor;
@@ -941,7 +1001,9 @@ function drawProjectCard(cfg) {
   return { x: cardX, y: cardY, w: cardW, h: cardH };
 }
 
-// All 8 project cards laid out in a grid (3 + 3 + 2).
+// All 10 project cards laid out in a grid (3 + 3 + 3 + 1).
+// Karigar leads row 1 (before Balancing Connections); Mercedes Benz is the
+// lone card in the final row.
 // (function name kept for compatibility with the single call in draw())
 function drawBalancingConnections() {
   const cardW = 440 * scaleFactor;
@@ -955,64 +1017,76 @@ function drawBalancingConnections() {
   const row1Y = 1150 * scaleFactor;
   const row2Y = row1Y + cardH + rowGap;
   const row3Y = row2Y + cardH2 + rowGap;
+  const cardH3row = 700 * scaleFactor;
+  const row4Y = row3Y + cardH3row + rowGap;
 
   // ── Row 1 ──
   const interactionTint = [245, 201, 78]; // #f5c94e — Interaction Design theme
+  // Karigar (MA thesis game) — leads the grid.
+  krImgArea = krTitleArea = drawProjectCard({
+    x: col(0), y: row1Y, w: cardW, h: cardH, img: KRimg, imgBleed: true, imgScale: 1.0, imgOffsetY: 0, tint: [128, 30, 43],
+    keywords: ["Game Design", "Interactive Art", "Storytelling", "Vibe Coding"],
+    title: "KARIGAR",
+    desc: "A pass-and-play card game that puts India's fading crafts in your hands."
+  });
   bcImgArea = bcTitleArea = drawProjectCard({
-    x: col(0), y: row1Y, w: cardW, h: cardH, img: BCimg, tint: interactionTint,
+    x: col(1), y: row1Y, w: cardW, h: cardH, img: BCimg, tint: interactionTint,
     keywords: ["Human-Centered Design", "Spatial Systems", "Research", "UX"],
     title: "BALANCING CONNECTIONS",
     desc: "Playful spatial interventions that turn campus quads into low-pressure spaces where students connect."
   });
   momentsImgArea = momentsTitleArea = drawProjectCard({
-    x: col(1), y: row1Y, w: cardW, h: cardH, img: MAimg, imgScale: 0.94, imgOffsetY: 30, tint: interactionTint,
+    x: col(2), y: row1Y, w: cardW, h: cardH, img: MAimg, imgScale: 0.94, imgOffsetY: 30, tint: interactionTint,
     keywords: ["AI-Native", "Product Design", "Preventive Wellness"],
     title: "MOMENTS APP",
     desc: "An AI-first wellness app that reframes idle screen time into moments of mindfulness and resilience."
   });
+
+  // ── Row 2 (taller cards) ──
   saImgArea = saTitleArea = drawProjectCard({
-    x: col(2), y: row1Y, w: cardW, h: cardH, img: SAimg, imgScale: 1.16, tint: interactionTint,
+    x: col(0), y: row2Y, w: cardW, h: cardH2, img: SAimg, imgScale: 1.16, tint: interactionTint,
     keywords: ["Accessibility", "Auditory UX", "Prototyping", "User Testing"],
     title: "SOUND AID",
     desc: "Sound-based interactions that help people with visual impairments navigate complex spaces with confidence."
   });
-
-  // ── Row 2 (taller cards) ──
   hsImgArea = hsTitleArea = drawProjectCard({
-    x: col(0), y: row2Y, w: cardW, h: cardH2, img: HSimg, imgOffsetY: 45, tint: [122, 216, 238],
+    x: col(1), y: row2Y, w: cardW, h: cardH2, img: HSimg, imgOffsetY: 45, tint: [122, 216, 238],
     keywords: ["Game Design", "Cultural Heritage", "Systems Design", "Illustration"],
     title: "HASTASHILP",
     desc: "A card game that reconnects young adults with India's 500+ traditional crafts through learning-through-play."
   });
   hoshImgArea = hoshTitleArea = drawProjectCard({
-    x: col(1), y: row2Y, w: cardW, h: cardH2, img: Hoshimg, imgScale: 0.95, imgOffsetY: -120, tint: [217, 59, 48],
+    x: col(2), y: row2Y, w: cardW, h: cardH2, img: Hoshimg, imgScale: 0.95, imgOffsetY: -120, tint: [217, 59, 48],
     keywords: ["Visual Storytelling", "Narrative Design", "Illustration", "Poetry"],
     title: "ANGRY GOD'S DILEMMA",
     desc: "A reimagining of Tilism-e-Hoshruba that sparks reflection on identity, gender, and self-acceptance today."
   });
+
+  // ── Row 3 (3 cards, taller) ──
+  const cardH3 = 700 * scaleFactor;
   hwImgArea = hwTitleArea = drawProjectCard({
-    x: col(2), y: row2Y, w: cardW, h: cardH2, img: HWimg, imgScale: 0.9, tint: [244, 148, 193],
+    x: col(0), y: row3Y, w: cardW, h: cardH3, img: HWimg, imgScale: 0.9, tint: [244, 148, 193],
     keywords: ["Branding", "Packaging", "Typography"],
     title: "HAYWARDS BRAND\nEXPLORATIONS",
     desc: "A modern-retro rebrand of Haywards 5000 packaging — bringing back the old with a fresh twist, a la The Archies."
   });
-
-  // ── Row 3 (3 cards, taller) ──
-  const cardH3 = 700 * scaleFactor;
   ddImgArea = ddTitleArea = drawProjectCard({
-    x: col(0), y: row3Y, w: cardW, h: cardH3, img: DDimg, imgScale: 1.22, imgOffsetY: 30, tint: [244, 148, 193],
+    x: col(1), y: row3Y, w: cardW, h: cardH3, img: DDimg, imgScale: 1.22, imgOffsetY: 30, tint: [244, 148, 193],
     keywords: ["Branding", "Packaging Design", "Visual Identity", "Logo"],
     title: "DAREDEVIL Brewing Co.",
     desc: "A bold visual identity and packaging system that gives the Daredevil beer brand a striking shelf presence."
   });
   ppImgArea = ppTitleArea = drawProjectCard({
-    x: col(1), y: row3Y, w: cardW, h: cardH3, img: PPimg, tint: [224, 102, 59],
+    x: col(2), y: row3Y, w: cardW, h: cardH3, img: PPimg, tint: [224, 102, 59],
     keywords: ["Print Design", "Research", "Editorial", "Field Study"],
     title: "PRINT PRODUCTION",
     desc: "A research-led book documenting Bangalore's dense print-workshop ecosystem, with real print samples."
   });
+
+  // ── Row 4 (one card, centered) ──
+  const soloX = (width - cardW) / 2;   // center the lone card in the row
   MBimgArea = bbTitleArea = drawProjectCard({
-    x: col(2), y: row3Y, w: cardW, h: cardH3, img: MBimg,
+    x: soloX, y: row4Y, w: cardW, h: cardH3row, img: MBimg,
     layout: "side", imgScale: 1.05, imgTilt: -0.1, tint: [245, 201, 78],
     keywords: ["Product Design", "Interaction Design", "Automotive", "Concept"],
     title: "Mercedes Benz R&D",
@@ -1176,6 +1250,16 @@ function mousePressed() {
   if (mouseX >= bbTitleArea.x && mouseX <= bbTitleArea.x + bbTitleArea.w &&
       mouseY >= bbTitleArea.y && mouseY <= bbTitleArea.y + bbTitleArea.h) {
     window.location.href = "mercedesbens.html"; return;
+  }
+
+  // Karigar
+  if (mouseX >= krImgArea.x && mouseX <= krImgArea.x + krImgArea.w &&
+      mouseY >= krImgArea.y && mouseY <= krImgArea.y + krImgArea.h) {
+    window.location.href = karigarLink; return;
+  }
+  if (mouseX >= krTitleArea.x && mouseX <= krTitleArea.x + krTitleArea.w &&
+      mouseY >= krTitleArea.y && mouseY <= krTitleArea.y + krTitleArea.h) {
+    window.location.href = karigarLink; return;
   }
 
   // Skill words
