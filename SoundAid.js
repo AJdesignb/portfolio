@@ -125,7 +125,7 @@ function setup() {
     scrollTimeout = setTimeout(() => { scrollDirection = ""; }, 800);
   });
 
-  noCursor(); // hide the real cursor — we draw a custom one
+  if (!isMobile) noCursor(); // custom cursor on desktop only
 }
 
 // Create/size an invisible spacer so the page scrolls the full content height.
@@ -144,22 +144,39 @@ function setSpacerHeight() {
   }
   // Add a buffer for the top padding we apply to the content (header height +
   // gaps) so the last image stays reachable at the bottom of the scroll.
-  const topBuffer = 200;
-  spacer.style.height = (CONTENT_HEIGHT * scaleFactor + topBuffer) + "px";
+  const topBuffer = isMobile ? 10 : 200;
+  const contentH = isMobile ? mobileHeight() : CONTENT_HEIGHT;
+  spacer.style.height = (contentH * scaleFactor + topBuffer) + "px";
 }
 
+// ── Mobile layout (phones < 768px): full-bleed, stacked, bigger. ─────────────
+const MOBILE_BP = 768;
+let isMobile = false;
+const MW = 430;                  // mobile design-space width
+const M_PADX = 22;               // hero side padding (images are full-bleed)
+const M_IMG_GAP = 10;            // small gap between full-bleed images
+let mHeroH = 420;                // hero TEXT-block height (refined in draw)
+const SA_AR = 1980 / 1114;       // image aspect (16:9-ish)
+const SA_COUNT = 10;             // SAimgA..J
+
 function calculateCanvasSize() {
+  isMobile = windowWidth < MOBILE_BP;
+  if (isMobile) {
+    scaleFactor = windowWidth / MW;
+    canvasWidth = windowWidth;
+    canvasHeight = mobileHeight() * scaleFactor;
+    return;
+  }
   const baseWidth = 1600; // the content's design width
-
-  // Scale the 1600px design space to fit the viewport width, but never scale
-  // UP past 1:1 — so on wide monitors the content caps at 1600px wide and sits
-  // centered with margins (the old "framed" look), instead of stretching
-  // edge to edge. A small side padding keeps it off the very edges.
-  const sidePadding = 48; // px of breathing room on each side on small screens
+  const sidePadding = 48;
   scaleFactor = Math.min(1, (windowWidth - sidePadding * 2) / baseWidth);
-
   canvasWidth = baseWidth * scaleFactor;
   canvasHeight = CONTENT_HEIGHT * scaleFactor;
+}
+
+function mobileHeight() {
+  const imgH = MW / SA_AR;
+  return mHeroH + SA_COUNT * (imgH + M_IMG_GAP) + 4;
 }
 
 function windowResized() {
@@ -180,11 +197,102 @@ function windowResized() {
 
 // ─── DRAW ────────────────────────────────────────────────────────────────────
 
+// ─── MOBILE DRAW ─────────────────────────────────────────────────────────────
+function drawMobile() {
+  const sf = scaleFactor;
+  const padX = M_PADX;
+  const fg = themeColor("text");
+  const scrollY = window.scrollY || 0;
+  const colW = MW - padX * 2;
+
+  const headerEl = document.querySelector(".site-header");
+  const headerPx = headerEl ? headerEl.getBoundingClientRect().height : 90;
+  const heroTop = (headerPx / sf) + 24;
+
+  push();
+  translate(0, -scrollY);
+  drawGalaxy(width, mHeroH * sf);
+  drawClouds(themeBlend);
+  pop();
+
+  push();
+  translate(0, -scrollY);
+  textAlign(LEFT, TOP);
+  let ty = heroTop;
+
+  // Title
+  textFont(font);
+  textSize(50 * sf);
+  fill(fg[0], fg[1], fg[2]);
+  text("SOUND AID", padX * sf, ty * sf, colW * sf);
+  ty += 64;
+
+  // Subtitle
+  textFont(fontB);
+  textSize(20 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 220); }
+  text("Designing for Accessibility through SOUND", padX * sf, ty * sf, colW * sf);
+  ty += 56;
+
+  // Tags
+  textSize(14 * sf);
+  textLeading(20 * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend));
+  text("UX Design · Accessibility · Research · Prototyping\nHuman-Centered Design Intervention", padX * sf, ty * sf, colW * sf, 60 * sf);
+  ty += 54;
+
+  // Body
+  textFont(fontB);
+  textSize(15 * sf);
+  textLeading(22 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 230); }
+  const body = "SoundAid explores how sound-based interactions can support people with visual impairments or cognitive load in navigating complex environments. Through research, prototyping, and user testing, it investigates auditory feedback design and inclusive UX.\n\nThe outcome is a design framework and interactive prototype showing how intentional sonic cues reduce cognitive friction, build spatial awareness, and foster independence for users who rely on non-visual interfaces.";
+  text(body, padX * sf, ty * sf, colW * sf, 600 * sf);
+  const bodyLines = mWrapLines(body, colW * sf, 15 * sf, fontB);
+  ty += bodyLines * 22 + 24;
+
+  mHeroH = ty;
+
+  // Stacked full-bleed images A..J
+  const imgH = MW / SA_AR;
+  const imgs = [SAimgA, SAimgB, SAimgC, SAimgD, SAimgE, SAimgF, SAimgG, SAimgH, SAimgI, SAimgJ];
+  for (const im of imgs) {
+    drawCullM(im, ty * sf, width, imgH * sf, scrollY);
+    ty += imgH + M_IMG_GAP;
+  }
+  pop();
+}
+
+function drawCullM(img, y, w, h, scrollY) {
+  if (!img) return;
+  const vh = window.innerHeight || height;
+  const top = y - scrollY;
+  if (top + h < -300 || top > vh + 300) return;
+  image(img, 0, y, w, h);
+}
+
+function mWrapLines(str, maxW, size, fnt) {
+  push(); textFont(fnt); textSize(size);
+  let total = 0;
+  for (const para of String(str).split("\n")) {
+    if (para === "") { total += 1; continue; }
+    const words = para.split(" ");
+    let lines = 1, cur = "";
+    for (const w of words) {
+      const t = cur ? cur + " " + w : w;
+      if (textWidth(t) > maxW && cur) { lines++; cur = w; } else cur = t;
+    }
+    total += lines;
+  }
+  pop();
+  return total;
+}
+
 function draw() {
   updateThemeBlend();
-  // Page background behind the frame flips with the theme (matches the frame so
-  // there's no mismatched border): cream in light, near-black in dark.
   background(...themeColor("bg"));
+
+  if (isMobile) { drawMobile(); return; }
 
   // The centered content frame: 1600px-wide design column. Inset it from the
   // top and bottom so a cream gap shows there and all four rounded corners are
