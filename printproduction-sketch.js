@@ -125,7 +125,7 @@ function setup() {
     scrollTimeout = setTimeout(() => { scrollDirection = ""; }, 800);
   });
 
-  noCursor(); // hide the real cursor — we draw a custom one
+  if (!isMobile) noCursor(); // custom cursor on desktop only
 }
 
 // Create/size an invisible spacer so the page scrolls the full content height.
@@ -143,11 +143,49 @@ function setSpacerHeight() {
   }
   // Small buffer accounts for the top padding we push the content down by
   // (header height + gaps) so the last image stays fully reachable.
-  const topBuffer = 70;
-  spacer.style.height = (CONTENT_HEIGHT * scaleFactor + topBuffer) + "px";
+  const topBuffer = isMobile ? 10 : 70;
+  const contentH = isMobile ? mobileHeight() : CONTENT_HEIGHT;
+  spacer.style.height = (contentH * scaleFactor + topBuffer) + "px";
+}
+
+// ── Mobile layout (phones < 768px): full-bleed, stacked. ─────────────────────
+const MOBILE_BP = 768;
+let isMobile = false;
+const MW = 430;                 // mobile design width
+const M_PADX = 22;
+const M_IMG_GAP = 10;
+let mHeroH = 560;               // hero block height (design units), set in drawMobile
+// Full-bleed feature images (true aspect ratios):
+const PP_COVER_AR = 1.127;      // PPimgA
+const PP_FEAT_AR  = 1.429;      // PPimgB, PPimgC
+// Gallery: 12 square tiles in a 2-column grid (6 rows).
+const PP_GAL_COLS = 2;
+const PP_GAL_ROWS = 6;          // 12 tiles / 2 cols
+const PP_GAL_GUTTER = 10;       // gap between tiles (design units)
+
+// Total mobile content height (design units). Matches drawMobile() exactly so
+// the spacer leaves no gap before the footer.
+function mobileHeight() {
+  const colW = MW - M_PADX * 2;
+  const coverH = MW / PP_COVER_AR;
+  const featH  = MW / PP_FEAT_AR;
+  const tileW = (colW - PP_GAL_GUTTER) / PP_GAL_COLS;  // square tiles
+  const galleryH = PP_GAL_ROWS * tileW + (PP_GAL_ROWS - 1) * PP_GAL_GUTTER;
+  return mHeroH
+    + coverH + M_IMG_GAP
+    + featH + M_IMG_GAP            // B
+    + featH + M_IMG_GAP            // C
+    + galleryH + 20;              // gallery + small bottom margin
 }
 
 function calculateCanvasSize() {
+  isMobile = windowWidth < MOBILE_BP;
+  if (isMobile) {
+    scaleFactor = windowWidth / MW;
+    canvasWidth = windowWidth;
+    canvasHeight = mobileHeight() * scaleFactor;
+    return;
+  }
   const baseWidth = 1600; // the content's design width
 
   // Scale the 1600px design space to fit the viewport width, but never scale
@@ -183,6 +221,8 @@ function draw() {
   updateThemeBlend();
   // Cream page background on the sides (matches the rest of the site).
   background(...themeColor("bg"));
+
+  if (isMobile) { drawMobile(); return; }
 
   // The centered content frame: 1600px-wide design column.
   const contentW = 1600 * scaleFactor;
@@ -294,6 +334,117 @@ function draw() {
 
   // Cursor is drawn in SCREEN space (not scrolled) so it tracks the mouse.
   drawCustomCursor();
+}
+
+// ─── MOBILE DRAW ─────────────────────────────────────────────────────────────
+function drawMobile() {
+  const sf = scaleFactor;
+  const padX = M_PADX;
+  const fg = themeColor("text");
+  const scrollY = window.scrollY || 0;
+  const colW = MW - padX * 2;
+
+  const headerEl = document.querySelector(".site-header");
+  const headerPx = headerEl ? headerEl.getBoundingClientRect().height : 90;
+
+  // Galaxy + clouds band behind the hero.
+  push();
+  translate(0, -scrollY);
+  drawGalaxy(width, mHeroH * sf);
+  drawClouds(themeBlend);
+  pop();
+
+  push();
+  translate(0, -scrollY);
+  textAlign(LEFT, TOP);
+  let ty = (headerPx / sf) + 24;
+
+  // Title
+  textFont(font);
+  textSize(44 * sf); textLeading(46 * sf);
+  fill(fg[0], fg[1], fg[2]);
+  text("PRINT\nPRODUCTION", padX * sf, ty * sf, colW * sf);
+  ty += 2 * 46 + 16;
+
+  // Subtitle
+  textFont(fontB); textSize(20 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 220); }
+  text("Print & Production Design", padX * sf, ty * sf, colW * sf);
+  ty += 34;
+
+  // Tags
+  textSize(14 * sf); textLeading(20 * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend));
+  text("Print Design · Production · Curation · Research\n3 Weeks · Bangalore, India", padX * sf, ty * sf, colW * sf, 60 * sf);
+  ty += 52;
+
+  // Body copy
+  textFont(fontB); textSize(15 * sf); textLeading(22 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 230); }
+  const body = "Print Production is a research-led publication documenting an on-ground study of print production in Bangalore, focused on the Sultan Pet & Cotton Pet areas known for their dense network of print workshops. The project involved field research and direct observation of rotary press, inkjet, offset, screen, and laser printing. The final output is a printed book combining written reflections, visual documentation, and physical print samples — a tactile archive of traditional and contemporary print practices.";
+  text(body, padX * sf, ty * sf, colW * sf, 800 * sf);
+  ty += mWrapLines(body, colW * sf, 15 * sf, fontB) * 22 + 24;
+
+  mHeroH = ty;
+
+  // ── Full-bleed feature images: cover A, then B, then C ──
+  const coverH = MW / PP_COVER_AR;
+  mImageFullBleed(PPimg, ty, coverH, sf, scrollY);
+  ty += coverH + M_IMG_GAP;
+
+  const featH = MW / PP_FEAT_AR;
+  mImageFullBleed(PPimgB, ty, featH, sf, scrollY);
+  ty += featH + M_IMG_GAP;
+  mImageFullBleed(PPimgC, ty, featH, sf, scrollY);
+  ty += featH + M_IMG_GAP;
+
+  // ── Gallery: 12 square tiles, 2-column grid (6 rows) ──
+  const tiles = [PPimgD, PPimgE, PPimgF, PPimgG, PPimgH, PPimgI,
+                 PPimgJ, PPimgK, PPimgL, PPimgM, PPimgN, PPimgO];
+  const tileW = (colW - PP_GAL_GUTTER) / PP_GAL_COLS; // square
+  for (let i = 0; i < tiles.length; i++) {
+    const col = i % PP_GAL_COLS;
+    const row = Math.floor(i / PP_GAL_COLS);
+    const tx = padX + col * (tileW + PP_GAL_GUTTER);
+    const tyRow = ty + row * (tileW + PP_GAL_GUTTER);
+    const im = tiles[i];
+    if (im && im.width) {
+      const top = tyRow * sf - scrollY, vh = window.innerHeight || height;
+      if (!(top + tileW * sf < -300 || top > vh + 300))
+        image(im, tx * sf, tyRow * sf, tileW * sf, tileW * sf);
+    }
+  }
+  ty += PP_GAL_ROWS * tileW + (PP_GAL_ROWS - 1) * PP_GAL_GUTTER;
+
+  pop();
+
+  // Keep the spacer in sync (mHeroH may change after first layout).
+  setSpacerHeight();
+}
+
+// Draw a full-bleed (edge-to-edge) image at design-space top `ty`, height `h`.
+function mImageFullBleed(im, ty, h, sf, scrollY) {
+  if (!im || !im.width) return;
+  const top = ty * sf - scrollY, vh = window.innerHeight || height;
+  if (top + h * sf < -300 || top > vh + 300) return;
+  image(im, 0, ty * sf, width, h * sf);
+}
+
+function mWrapLines(str, maxW, size, fnt) {
+  push(); textFont(fnt); textSize(size);
+  let total = 0;
+  for (const para of String(str).split("\n")) {
+    if (para === "") { total += 1; continue; }
+    const words = para.split(" ");
+    let lines = 1, cur = "";
+    for (const w of words) {
+      const t = cur ? cur + " " + w : w;
+      if (textWidth(t) > maxW && cur) { lines++; cur = w; } else cur = t;
+    }
+    total += lines;
+  }
+  pop();
+  return total;
 }
 
 // Draw an image at content-space (x, y) with size (w, h), but ONLY if it's
