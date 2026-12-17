@@ -421,8 +421,11 @@ function draw() {
   textAlign(LEFT, BASELINE);
   textSize(22 * scaleFactor);
   noStroke();
-  const swFg = themeColor("text");
-  fill(swFg[0], swFg[1], swFg[2], 200);
+  // Dark mode: lime accent. Light mode: theme text (charcoal). Alpha stays 200.
+  const swR = lerp(234, 28, themeBlend);
+  const swG = lerp(255, 26, themeBlend);
+  const swB = lerp(151, 22, themeBlend);
+  fill(swR, swG, swB, 200);
   text("Selected Works", BAR_PADX * scaleFactor, (BAR_TOP - 18) * scaleFactor);
   pop();
 
@@ -1096,6 +1099,29 @@ const BAR_H = 250;              // each bar's height (design space)
 const BAR_PADX = 40;            // left/right inset
 let barHover = {};              // eased 0..1 hover per project id
 let barAreas = [];              // screen-space hit areas {id, link, x, y, w, h}
+let focusedProject = null;      // project id highlighted via keyboard focus
+
+// Called from index.html when a project link gains/loses keyboard focus.
+// Highlights that project (hover state) and scrolls its bar into view.
+window.focusProject = function (id) {
+  focusedProject = id;
+  if (!id) return;
+  // Compute the bar's design-space top, convert to page pixels, and scroll so
+  // it sits comfortably in view.
+  const projects = projectList();
+  const idx = projects.findIndex((p) => p.id === id);
+  if (idx < 0) return;
+  const sf = (typeof scaleFactor !== "undefined") ? scaleFactor : 1;
+  const barTopDesign = BAR_TOP + BAR_H * idx;
+  const projectsBaseOffset = 20 * sf;
+  // Canvas is in-flow; find its top in the document, then add the bar offset.
+  const cnv = (typeof drawingContext !== "undefined") ? drawingContext.canvas : null;
+  const canvasPageTop = cnv ? (cnv.getBoundingClientRect().top + window.scrollY) : 0;
+  const barPageY = canvasPageTop + barTopDesign * sf + projectsBaseOffset;
+  // Center the bar in the viewport.
+  const target = barPageY - (window.innerHeight / 2) + (BAR_H * sf) / 2;
+  window.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+};
 
 // The project list, in display order. imgKey references a loaded image global.
 function projectList() {
@@ -1196,9 +1222,11 @@ function drawProjectBar(p, topYDesign, offsetY) {
 
   // Hover detection over the whole bar.
   const screenTop = barTopY + offsetY;
+  // Active if hovered by mouse OR focused via the keyboard nav.
   const isOver =
-    mouseX >= x0 && mouseX <= x1 &&
-    mouseY >= screenTop && mouseY <= screenTop + barH;
+    (mouseX >= x0 && mouseX <= x1 &&
+     mouseY >= screenTop && mouseY <= screenTop + barH) ||
+    (focusedProject === p.id);
   if (barHover[p.id] === undefined) barHover[p.id] = 0;
   barHover[p.id] = lerp(barHover[p.id], isOver ? 1 : 0, 0.12);
   const h = barHover[p.id];
@@ -1206,6 +1234,9 @@ function drawProjectBar(p, topYDesign, offsetY) {
 
   const fg = themeColor("text");
   const lineCol = themeColor("star");
+  // Keyboard-focus glow amount (0 unless this project is focused).
+  const focusGlow = (focusedProject === p.id) ? h : 0;
+  const glowTint = p.tint || [234, 255, 151];
 
   // Top divider line.
   push();
@@ -1213,6 +1244,11 @@ function drawProjectBar(p, topYDesign, offsetY) {
   strokeWeight(1.2 * scaleFactor);
   line(x0, barTopY, x1, barTopY);
   pop();
+  // Top line glows in the project color when keyboard-focused.
+  if (focusGlow > 0.01) drawGlowLine(x0, x1, barTopY, glowTint, focusGlow);
+  // Bottom line glow (the normal bottom line is drawn by the next bar's top
+  // line / the closing divider; we overlay the glow here).
+  if (focusGlow > 0.01) drawGlowLine(x0, x1, barTopY + barH, glowTint, focusGlow);
 
   // ── Title + by-line (left, always) ──
   push();
@@ -1220,7 +1256,14 @@ function drawProjectBar(p, topYDesign, offsetY) {
   textFont(font);
   textAlign(LEFT, BASELINE);
   textSize((p.titleSize || 110) * scaleFactor);
-  fill(fg[0], fg[1], fg[2]);
+  // On hover/focus the title shifts toward lime — dark mode ONLY (the amount is
+  // scaled by (1 - themeBlend) so it has no effect in light mode).
+  const titleLime = h * (1 - themeBlend);
+  fill(
+    lerp(fg[0], 234, titleLime),
+    lerp(fg[1], 255, titleLime),
+    lerp(fg[2], 151, titleLime)
+  );
   text(p.title, x0, cy);
   textFont(fontB);
   textSize(26 * scaleFactor);
@@ -1342,6 +1385,20 @@ function drawProjectBar(p, topYDesign, offsetY) {
       pop();
     }
   }
+}
+
+// Draw a glowing horizontal line (top/bottom divider of a focused project).
+function drawGlowLine(x0, x1, y, tint, amt) {
+  push();
+  drawingContext.save();
+  drawingContext.shadowBlur = 16 * scaleFactor * amt;
+  drawingContext.shadowColor = `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, ${0.95 * amt})`;
+  stroke(tint[0], tint[1], tint[2], 255 * amt);
+  strokeWeight(2.5 * scaleFactor);
+  line(x0, y, x1, y);
+  drawingContext.shadowBlur = 0;
+  drawingContext.restore();
+  pop();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
