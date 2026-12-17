@@ -102,7 +102,7 @@ function setup() {
     scrollTimeout = setTimeout(() => { scrollDirection = ""; }, 800);
   });
 
-  noCursor(); // hide the real cursor — we draw a custom one
+  if (!isMobile) noCursor(); // custom cursor on desktop only
 }
 
 // Create/size an invisible spacer so the page scrolls the full content height.
@@ -120,11 +120,35 @@ function setSpacerHeight() {
   }
   // Small buffer accounts for the top padding we push the content down by
   // (header height + gaps) so the last image stays fully reachable.
-  const topBuffer = 70;
-  spacer.style.height = (CONTENT_HEIGHT * scaleFactor + topBuffer) + "px";
+  const topBuffer = isMobile ? 10 : 70;
+  const contentH = isMobile ? mobileHeight() : CONTENT_HEIGHT;
+  spacer.style.height = (contentH * scaleFactor + topBuffer) + "px";
+}
+
+// ── Mobile layout (phones < 768px): full-bleed, stacked. ─────────────────────
+const MOBILE_BP = 768;
+let isMobile = false;
+const MW = 430;                 // mobile design width
+const M_PADX = 22;
+const M_IMG_GAP = 10;
+let mHeroH = 560;               // hero block height (design units), set in drawMobile
+const MB_AR = 1048 / 7500;      // the single tall body image (bbimgB.png)
+
+// Total mobile content height (design units). Hero + one full-bleed tall image.
+// Matches drawMobile() exactly so the spacer leaves no gap before the footer.
+function mobileHeight() {
+  const imgH = MW / MB_AR;       // full-bleed at true aspect ratio
+  return mHeroH + imgH + 20;     // small bottom margin
 }
 
 function calculateCanvasSize() {
+  isMobile = windowWidth < MOBILE_BP;
+  if (isMobile) {
+    scaleFactor = windowWidth / MW;
+    canvasWidth = windowWidth;
+    canvasHeight = mobileHeight() * scaleFactor;
+    return;
+  }
   const baseWidth = 1600; // the content's design width
 
   // Scale the 1600px design space to fit the viewport width, but never scale
@@ -160,6 +184,8 @@ function draw() {
   updateThemeBlend();
   // Cream page background on the sides (matches the rest of the site).
   background(...themeColor("bg"));
+
+  if (isMobile) { drawMobile(); return; }
 
   // The centered content frame: 1600px-wide design column.
   const contentW = 1600 * scaleFactor;
@@ -252,6 +278,86 @@ function draw() {
 
   // Cursor is drawn in SCREEN space (not scrolled) so it tracks the mouse.
   drawCustomCursor();
+}
+
+// ─── MOBILE DRAW ─────────────────────────────────────────────────────────────
+function drawMobile() {
+  const sf = scaleFactor;
+  const padX = M_PADX;
+  const fg = themeColor("text");
+  const scrollY = window.scrollY || 0;
+  const colW = MW - padX * 2;
+
+  const headerEl = document.querySelector(".site-header");
+  const headerPx = headerEl ? headerEl.getBoundingClientRect().height : 90;
+
+  // Galaxy + clouds band behind the hero.
+  push();
+  translate(0, -scrollY);
+  drawGalaxy(width, mHeroH * sf);
+  drawClouds(themeBlend);
+  pop();
+
+  push();
+  translate(0, -scrollY);
+  textAlign(LEFT, TOP);
+  let ty = (headerPx / sf) + 24;
+
+  // Title (wraps within the column)
+  textFont(font);
+  textSize(40 * sf); textLeading(44 * sf);
+  fill(fg[0], fg[1], fg[2]);
+  const title = "MERCEDES BENZ R&D INDIA";
+  text(title, padX * sf, ty * sf, colW * sf);
+  ty += mWrapLines(title, colW * sf, 40 * sf, font) * 44 + 14;
+
+  // Subtitle
+  textFont(fontB); textSize(20 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 220); }
+  text("Concept Presentation", padX * sf, ty * sf, colW * sf);
+  ty += 34;
+
+  // Tags
+  textSize(14 * sf); textLeading(20 * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend));
+  text("User Experience Design · Wireframing · Prototyping\n1 Week · Bangalore, India", padX * sf, ty * sf, colW * sf, 60 * sf);
+  ty += 52;
+
+  // Body copy
+  textFont(fontB); textSize(15 * sf); textLeading(22 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 230); }
+  const body = "This project reimagines the Mercedes-AMG Track Pace App through a product and interaction design lens, exploring how racing data can be experienced rather than simply viewed. The concept focuses on intuitive interactions that let users relive race highlights while capturing the emotional context behind each moment.\n\nBy borrowing interaction patterns from reels, flash stories, and social feeds, the experience turns performance metrics into dynamic, shareable narratives — enhancing engagement, emotional connection, and overall user experience.";
+  text(body, padX * sf, ty * sf, colW * sf, 800 * sf);
+  ty += mWrapLines(body, colW * sf, 15 * sf, fontB) * 22 + 24;
+
+  mHeroH = ty;
+
+  // ── Single full-bleed tall body image (one draw call; spans the whole body) ──
+  const imgH = MW / MB_AR;
+  if (MBimgB && MBimgB.width) image(MBimgB, 0, ty * sf, width, imgH * sf);
+  ty += imgH;
+
+  pop();
+
+  // Keep the spacer in sync (mHeroH may change after first layout).
+  setSpacerHeight();
+}
+
+function mWrapLines(str, maxW, size, fnt) {
+  push(); textFont(fnt); textSize(size);
+  let total = 0;
+  for (const para of String(str).split("\n")) {
+    if (para === "") { total += 1; continue; }
+    const words = para.split(" ");
+    let lines = 1, cur = "";
+    for (const w of words) {
+      const t = cur ? cur + " " + w : w;
+      if (textWidth(t) > maxW && cur) { lines++; cur = w; } else cur = t;
+    }
+    total += lines;
+  }
+  pop();
+  return total;
 }
 
 // Draw an image at content-space (x, y) with size (w, h), but ONLY if it's
