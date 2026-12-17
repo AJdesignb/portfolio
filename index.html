@@ -45,6 +45,22 @@
       .site-header { background: var(--chrome-bg) !important; color: var(--chrome-fg); }
       .footer, .footer-b { background: var(--chrome-bg) !important; color: var(--chrome-fg); }
 
+      /* ── Frosted-glass footer ──
+         Translucent tinted fill + backdrop blur, matching the header's look.
+         (index.html defines chrome inline; other pages get this from theme.css.) */
+      :root, body[data-theme="dark"] { --footer-glass: rgba(15, 15, 15, 0.55); }
+      body[data-theme="light"]       { --footer-glass: rgba(244, 240, 231, 0.55); }
+      .footer.footer-b {
+        background: var(--footer-glass) !important;
+        -webkit-backdrop-filter: blur(16px) saturate(140%);
+        backdrop-filter: blur(16px) saturate(140%);
+        border-top: 1px solid color-mix(in srgb, var(--chrome-fg) 12%, transparent);
+      }
+      /* Fallback: solid bar if backdrop-filter is unsupported. */
+      @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .footer.footer-b { background: var(--chrome-bg) !important; }
+      }
+
       /* Nav links: match the original :link/:visited specificity so the color
          actually applies. Original style.css hardcodes near-black (#0f0f10),
          which is invisible on the dark header. */

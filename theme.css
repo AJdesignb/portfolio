@@ -23,6 +23,20 @@ body { background: var(--page-bg); }
 .site-header { background: var(--chrome-bg) !important; color: var(--chrome-fg); }
 .footer, .footer-b { background: var(--chrome-bg) !important; color: var(--chrome-fg); }
 
+/* ── Frosted-glass footer ──
+   Translucent tinted fill + backdrop blur, matching the header's look.
+   Reuses --chrome-glass (defined with the header below). */
+.footer.footer-b {
+  background: var(--chrome-glass) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border-top: 1px solid color-mix(in srgb, var(--chrome-fg) 12%, transparent);
+}
+/* Fallback: solid bar if backdrop-filter is unsupported. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .footer.footer-b { background: var(--chrome-bg) !important; }
+}
+
 /* Nav links: match original :link/:visited specificity so the color applies. */
 .nav-link, .nav-link:link, .nav-link:visited,
 .clock-city {
