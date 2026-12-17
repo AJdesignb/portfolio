@@ -97,7 +97,7 @@ function setup() {
     scrollTimeout = setTimeout(() => { scrollDirection = ""; }, 800);
   });
 
-  noCursor(); // hide the real cursor — we draw a custom one
+  if (!isMobile) noCursor(); // custom cursor on desktop only
 }
 
 // Create/size an invisible spacer so the page scrolls the full content height.
@@ -113,16 +113,51 @@ function setSpacerHeight() {
     if (main) main.style.display = "none"; // hide the old in-flow canvas frame
     document.body.insertBefore(spacer, document.querySelector(".footer"));
   }
-  // Content bottom (screen px) + a small buffer for the top padding we apply.
-  const topBuffer = 70;
-  const h = Math.round(contentBottom + topBuffer);
+  // Mobile: size from the design-space content height × scale, tight footer.
+  // Desktop: content bottom (screen px) + a buffer for the top padding.
+  let h;
+  if (isMobile) {
+    const topBuffer = 10;
+    h = Math.round(mobileHeight() * scaleFactor + topBuffer);
+  } else {
+    const topBuffer = 70;
+    h = Math.round(contentBottom + topBuffer);
+  }
   if (h !== lastSpacerH) {           // only touch the DOM when it changes
     spacer.style.height = h + "px";
     lastSpacerH = h;
   }
 }
 
+// ── Mobile layout (phones < 768px): full-bleed, stacked. ─────────────────────
+const MOBILE_BP = 768;
+let isMobile = false;
+const MW = 430;                 // mobile design width
+const M_PADX = 22;
+const M_IMG_GAP = 10;
+let mHeroH = 480;               // hero block height (design units), set in drawMobile
+const HW_AR = 1.415;            // all 11 TMR images share this aspect ratio
+const HW_COVER_AR = 1.0;        // cover is square
+const HW_TMR_COUNT = 11;        // TMR 2..12
+
+// Total mobile content height (design units). Cover is drawn full-bleed at the
+// top of the image stack, then 11 TMR slides. Matches drawMobile() exactly so
+// the spacer leaves no gap before the footer.
+function mobileHeight() {
+  const coverH = MW / HW_COVER_AR;
+  const imgH = MW / HW_AR;
+  return mHeroH
+    + coverH + M_IMG_GAP
+    + HW_TMR_COUNT * (imgH + M_IMG_GAP);
+}
+
 function calculateCanvasSize() {
+  isMobile = windowWidth < MOBILE_BP;
+  if (isMobile) {
+    scaleFactor = windowWidth / MW;
+    canvasWidth = windowWidth;
+    return;
+  }
   const baseWidth = 1600; // the content's design width
 
   // Scale the 1600px design space to fit the viewport width, but never scale
@@ -156,6 +191,8 @@ function draw() {
   updateThemeBlend();
   // Cream page background on the sides (matches the rest of the site).
   background(...themeColor("bg"));
+
+  if (isMobile) { drawMobile(); return; }
 
   // The centered content frame: 1600px-wide design column.
   const contentW = 1600 * scaleFactor;
@@ -273,6 +310,100 @@ function draw() {
 
   // Cursor in SCREEN space (not scrolled).
   drawCustomCursor();
+}
+
+// ─── MOBILE DRAW ─────────────────────────────────────────────────────────────
+function drawMobile() {
+  const sf = scaleFactor;
+  const padX = M_PADX;
+  const fg = themeColor("text");
+  const scrollY = window.scrollY || 0;
+  const colW = MW - padX * 2;
+
+  const headerEl = document.querySelector(".site-header");
+  const headerPx = headerEl ? headerEl.getBoundingClientRect().height : 90;
+
+  // Galaxy + clouds band behind the hero.
+  push();
+  translate(0, -scrollY);
+  drawGalaxy(width, mHeroH * sf);
+  drawClouds(themeBlend);
+  pop();
+
+  push();
+  translate(0, -scrollY);
+  textAlign(LEFT, TOP);
+  let ty = (headerPx / sf) + 24;
+
+  // Title
+  textFont(font);
+  textSize(40 * sf); textLeading(44 * sf);
+  fill(fg[0], fg[1], fg[2]);
+  const title = "HAYWARDS BRAND EXPLORATIONS";
+  text(title, padX * sf, ty * sf, colW * sf);
+  ty += mWrapLines(title, colW * sf, 40 * sf, font) * 44 + 14;
+
+  // Subtitle
+  textFont(fontB); textSize(20 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 220); }
+  text("Brand Exploration", padX * sf, ty * sf, colW * sf);
+  ty += 36;
+
+  // Tags
+  textSize(14 * sf); textLeading(20 * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend));
+  text("Branding · Packaging · Typography", padX * sf, ty * sf, colW * sf, 60 * sf);
+  ty += 30;
+
+  // Body copy
+  textFont(fontB); textSize(15 * sf); textLeading(22 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 230); }
+  const body = "A creative exploration of a Modern Retro theme for the Haywards brand — bringing back the old with a flavour of the new (à la The Archies) to rebrand the packaging for Haywards 5000.";
+  text(body, padX * sf, ty * sf, colW * sf, 400 * sf);
+  ty += mWrapLines(body, colW * sf, 15 * sf, fontB) * 22 + 24;
+
+  mHeroH = ty;
+
+  // ── Stacked full-bleed images: square cover first, then TMR 2..12 ──
+  const coverH = MW / HW_COVER_AR;
+  if (coverImg && coverImg.width) {
+    const top = ty * sf - scrollY, vh = window.innerHeight || height;
+    if (!(top + coverH * sf < -300 || top > vh + 300))
+      image(coverImg, 0, ty * sf, width, coverH * sf);
+  }
+  ty += coverH + M_IMG_GAP;
+
+  const imgH = MW / HW_AR;
+  for (const im of tmrImgs) {
+    if (im && im.width) {
+      const top = ty * sf - scrollY, vh = window.innerHeight || height;
+      if (!(top + imgH * sf < -300 || top > vh + 300))
+        image(im, 0, ty * sf, width, imgH * sf);
+    }
+    ty += imgH + M_IMG_GAP;
+  }
+  pop();
+
+  // Keep the spacer in sync (mHeroH may have changed after first layout).
+  lastSpacerH = -1;
+  setSpacerHeight();
+}
+
+function mWrapLines(str, maxW, size, fnt) {
+  push(); textFont(fnt); textSize(size);
+  let total = 0;
+  for (const para of String(str).split("\n")) {
+    if (para === "") { total += 1; continue; }
+    const words = para.split(" ");
+    let lines = 1, cur = "";
+    for (const w of words) {
+      const t = cur ? cur + " " + w : w;
+      if (textWidth(t) > maxW && cur) { lines++; cur = w; } else cur = t;
+    }
+    total += lines;
+  }
+  pop();
+  return total;
 }
 
 // Draw an image at content-space (x, y) size (w, h) only if within the viewport.
