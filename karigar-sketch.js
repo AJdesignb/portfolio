@@ -8,6 +8,12 @@ let font;
 let fontB;
 
 let stars = [];
+// Clouds (light-mode only; drift across the TOP of the frame)
+let cloudImgs = [];
+let clouds = [];
+const CLOUD_COUNT = 5;
+const CLOUD_BAND_TOP = -40;
+const CLOUD_BAND_BOTTOM = 160;
 const STAR_COUNT = 600;
 
 // Custom cursor scroll-direction tracking
@@ -68,6 +74,8 @@ let playBtnArea = { x: 0, y: 0, w: 0, h: 0 };
 let paperBtnArea = { x: 0, y: 0, w: 0, h: 0 };
 
 function preload() {
+  cloudImgs = [loadImage("cloud1.png", () => {}, () => {}),
+               loadImage("cloud2.png", () => {}, () => {})];
   font = loadFont("Rosean.ttf");
   fontB = loadFont("Coolvetica Rg.otf");
 
@@ -89,6 +97,9 @@ function setup() {
   calculateCanvasSize();
 
   const cnv = createCanvas(windowWidth, windowHeight);
+
+  initTheme();
+  setupClouds();
   document.body.appendChild(cnv.elt);
 
   cnv.style("position", "fixed");
@@ -169,7 +180,8 @@ function windowResized() {
 // ─── DRAW ────────────────────────────────────────────────────────────────────
 
 function draw() {
-  background(248, 244, 236);
+  updateThemeBlend();
+  background(...themeColor("bg"));
 
   const contentW = 1600 * scaleFactor;
   const offsetX = Math.max(0, (width - contentW) / 2);
@@ -195,7 +207,7 @@ function draw() {
   drawingContext.shadowOffsetX = 0;
   drawingContext.shadowOffsetY = 20 * scaleFactor;
   noStroke();
-  fill(15);
+  fill(lerp(15, 244, themeBlend), lerp(15, 240, themeBlend), lerp(15, 231, themeBlend));
   rect(offsetX, frameTop, contentW, frameH, radius);
   drawingContext.restore();
   pop();
@@ -208,6 +220,7 @@ function draw() {
   drawingContext.clip();
   translate(offsetX, frameTop);
   drawGalaxy(contentW, frameH);
+  drawClouds(themeBlend);
   drawingContext.restore();
   pop();
 
@@ -219,25 +232,25 @@ function draw() {
   // Title
   textFont(font);
   textSize(120 * scaleFactor);
-  fill(248, 244, 236);
+  fill(...themeColor("text"));
   textAlign(LEFT, TOP);
   text("KARIGAR", 50 * scaleFactor, 100 * scaleFactor);
 
   // Subtitle
   textFont(fontB);
   textSize(40 * scaleFactor);
-  fill(248, 244, 236, 200);
+  { const _c = themeColor("text"); fill(_c[0], _c[1], _c[2], 200); }
   text("A pass-and-play card game about the Crafts of India", 50 * scaleFactor, 200 * scaleFactor);
 
   textSize(25 * scaleFactor);
-  fill(234, 255, 151);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend));
   text("Game Design | Interactive Art | Cultural Heritage | Prototyping", 50 * scaleFactor, 280 * scaleFactor);
   text("MA Thesis — Interaction Design & Interactive Art | Cal State East Bay", 50 * scaleFactor, 315 * scaleFactor);
 
   // "What the hands remember, the world must not forget."
   textFont(fontB);
   textSize(28 * scaleFactor);
-  fill(248, 244, 236, 230);
+  { const _c = themeColor("text"); fill(_c[0], _c[1], _c[2], 230); }
   text("\u201CWhat the hands remember, the world must not forget.\u201D", 50 * scaleFactor, 375 * scaleFactor);
 
   // ── CTAs (drawn in content space, hit-tested in screen space) ──
@@ -279,7 +292,7 @@ function draw() {
   const triCx = playX + 78 * scaleFactor;
   const triCy = btnY + btnH / 2;
   const triR = 13 * scaleFactor;
-  fill(248, 244, 236);
+  fill(248, 244, 236);                 // always cream on the maroon button
   triangle(
     triCx - triR * 0.7, triCy - triR,
     triCx - triR * 0.7, triCy + triR,
@@ -288,7 +301,7 @@ function draw() {
   textFont(fontB);
   textSize(28 * scaleFactor);
   textAlign(LEFT, CENTER);
-  fill(248, 244, 236);
+  fill(248, 244, 236);                 // always cream on the maroon button
   text("Play the game", playX + 104 * scaleFactor, triCy);
   pop();
 
@@ -301,12 +314,14 @@ function draw() {
     rect(paperX, btnY, paperW, btnH, 12 * scaleFactor);
   } else {
     noFill();
-    stroke(248, 244, 236, 220);
+    { const _c = themeColor("text"); stroke(_c[0], _c[1], _c[2], 220); }
     strokeWeight(1.5 * scaleFactor);
     rect(paperX, btnY, paperW, btnH, 12 * scaleFactor);
   }
 
-  const fg = paperHover ? [248, 244, 236] : [248, 244, 236];
+  // On hover the button fills maroon → cream text. At rest it follows the theme
+  // (cream on the dark frame, dark on the cream frame).
+  const fg = paperHover ? [248, 244, 236] : themeColor("text");
   const mgCy = btnY + btnH / 2;
   const mgCx = paperX + 40 * scaleFactor;  // lens centre
   const lensR = 11 * scaleFactor;
@@ -381,11 +396,48 @@ function roundedRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+// Build drifting clouds confined to the top band of the frame.
+function setupClouds() {
+  clouds = [];
+  for (let i = 0; i < CLOUD_COUNT; i++) {
+    clouds.push({
+      img: cloudImgs[i % Math.max(1, cloudImgs.length)],
+      dir: i % 2 === 0 ? 1 : -1,
+      scale: random(0.42, 0.72),
+      x: random(-400, 1600 + 400),
+      y: random(CLOUD_BAND_TOP, CLOUD_BAND_BOTTOM),
+      speed: random(0.15, 0.4),
+      alpha: random(0.5, 0.85)
+    });
+  }
+}
+
+function drawClouds(vis) {
+  if (vis <= 0.001 || cloudImgs.length === 0) return;
+  push();
+  imageMode(CORNER);
+  for (const c of clouds) {
+    if (!c.img || !c.img.width) continue;
+    const w = c.img.width * c.scale * scaleFactor;
+    const h = c.img.height * c.scale * scaleFactor;
+    push();
+    tint(255, 255 * c.alpha * vis);
+    image(c.img, c.x * scaleFactor, c.y * scaleFactor, w, h);
+    pop();
+    c.x += c.speed * c.dir;
+    const wDesign = c.img.width * c.scale;
+    if (c.dir > 0 && c.x > 1600 + 420) { c.x = -wDesign - random(0, 300); c.y = random(CLOUD_BAND_TOP, CLOUD_BAND_BOTTOM); }
+    else if (c.dir < 0 && c.x < -wDesign - 420) { c.x = 1600 + random(0, 300); c.y = random(CLOUD_BAND_TOP, CLOUD_BAND_BOTTOM); }
+  }
+  pop();
+}
+
 function drawGalaxy(frameW, frameH) {
   const w = frameW || width;
   const h = frameH || height;
   noStroke();
-  fill(255);
+  const _vis = 1 - themeBlend; if (_vis <= 0.001) return;
+  fill(255, 255, 255, 255 * _vis);
 
   for (let s of stars) {
     const sx = s.x % w;

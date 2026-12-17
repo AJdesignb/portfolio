@@ -1,0 +1,91 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   SHARED THEME CSS — header / footer / toggle chrome for light & dark mode.
+   The canvas themes itself (theme.js + each page's sketch); this handles the
+   surrounding HTML. Link this AFTER the page's own stylesheet.
+   ───────────────────────────────────────────────────────────────────────── */
+:root, body[data-theme="dark"] {
+  --page-bg: #0f0f0f;
+  --chrome-bg: #0f0f0f;
+  --chrome-fg: #f8f4ec;
+}
+body[data-theme="light"] {
+  --page-bg: #f4f0e7;
+  --chrome-bg: #f4f0e7;
+  --chrome-fg: #1c1a16;
+}
+
+/* Smooth cross-fade for the chrome, matching the canvas (~0.4s). */
+body, .site-header, .footer, .nav-link {
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+html, body { overflow-x: hidden; max-width: 100vw; }
+body { background: var(--page-bg); }
+.site-header { background: var(--chrome-bg) !important; color: var(--chrome-fg); }
+.footer, .footer-b { background: var(--chrome-bg) !important; color: var(--chrome-fg); }
+
+/* Nav links: match original :link/:visited specificity so the color applies. */
+.nav-link, .nav-link:link, .nav-link:visited,
+.clock-city {
+  color: var(--chrome-fg);
+}
+.nav-link:hover {
+  background: color-mix(in srgb, var(--chrome-fg) 10%, transparent);
+}
+
+/* Clock home icon + time: lime accent in dark mode, dark ink in light. */
+body[data-theme="dark"] .clock-widget,
+body[data-theme="dark"] .clock-home,
+body[data-theme="dark"] .clock-time { color: #eaff97; }
+body[data-theme="light"] .clock-widget,
+body[data-theme="light"] .clock-home,
+body[data-theme="light"] .clock-time { color: #1c1a16; }
+
+/* Footer text: follow the theme fg so it's visible on either background. */
+.footer-b-tag,
+.footer-b-loc, .footer-b-cta, .footer-b-sep,
+.footer-b-legal,
+.footer-b-links, .footer-b-links a, .footer-b-links .dot,
+.footer-b-links .dl-arrow {
+  color: var(--chrome-fg) !important;
+}
+.footer-b { border-top-color: var(--chrome-fg); }
+.footer-b-links a:hover { border-bottom-color: var(--chrome-fg); }
+
+/* Active tab pill: contrasts with the header in both themes. */
+body[data-theme="dark"] .nav-link.active,
+body[data-theme="dark"] .nav-link.active:link,
+body[data-theme="dark"] .nav-link.active:visited {
+  background: #f8f4ec;
+  color: #0f0f10;
+}
+
+/* ── Sun / moon toggle button ── */
+.theme-toggle {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; margin-left: 14px;
+  border: 1.5px solid var(--chrome-fg); border-radius: 50%;
+  background: transparent; color: var(--chrome-fg);
+  cursor: pointer; padding: 0;
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.35s ease;
+}
+.theme-toggle:hover { transform: rotate(25deg) scale(1.08); }
+.theme-toggle:focus-visible { outline: 3px solid #f5c94e; outline-offset: 2px; }
+.theme-toggle svg { width: 20px; height: 20px; }
+.theme-toggle .icon-moon { display: none; }
+.theme-toggle .icon-sun  { display: block; }
+body[data-theme="light"] .theme-toggle .icon-sun  { display: none; }
+body[data-theme="light"] .theme-toggle .icon-moon { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  body, .site-header, .footer, .nav-link, .theme-toggle { transition: none; }
+}
+
+/* Mobile header tidy (phones) — mirror the home page. */
+@media (max-width: 768px) {
+  .site-header { flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 10px 12px; }
+  .clock-widget { font-size: 12px; gap: 5px; }
+  .clock-city { display: none; }
+  .header-right { gap: 10px; flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
+  .nav-link { font-size: 13px; padding: 6px 10px; }
+  .theme-toggle { width: 34px; height: 34px; margin-left: 6px; }
+}

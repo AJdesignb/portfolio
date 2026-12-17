@@ -1,6 +1,12 @@
 let font;
 let fontB;
 let Starimg;
+// Clouds (light-mode only; drift across the TOP of the page)
+let cloudImgs = [];
+let clouds = [];
+const CLOUD_COUNT = 5;
+const CLOUD_BAND_TOP = -60;
+const CLOUD_BAND_BOTTOM = 220;
 
 let DwnldB;
 let email;
@@ -29,6 +35,8 @@ function preload() {
   font = loadFont("Rosean.ttf");
   fontB = loadFont("Coolvetica Rg.otf");
   Starimg = loadImage("Star.png");
+  cloudImgs = [loadImage("cloud1.png", () => {}, () => {}),
+               loadImage("cloud2.png", () => {}, () => {})];
   DwnldB = loadImage("Dwnld.gif");
   email = loadImage("email.png");
   emailB = loadImage("emailB.png");
@@ -45,6 +53,9 @@ function setup() {
   const cnv = createCanvas(canvasWidth, canvasHeight);
   const frame = document.querySelector(".canvas-frame");
   if (frame) cnv.parent(frame);
+
+  initTheme();
+  setupClouds();
 
   for (let i = 0; i < STAR_COUNT; i++) {
     stars.push({
@@ -107,20 +118,25 @@ function windowResized() {
 }
 
 function draw() {
-  background(15);
+  updateThemeBlend();
+  // Canvas flips with the theme: dark in dark mode, cream in light mode.
+  // Galaxy in dark; clouds drift across the top in light.
+  background(...themeColor("bg"));
   drawGalaxy();
+  drawClouds(themeBlend);
 
-  // Main Heading
+  // Main Heading — cream in dark, black in light.
   textFont(font);
   textSize(120 * scaleFactor);
-  fill(248, 244, 236);
+  fill(...themeColor("text"));
   textAlign(LEFT, TOP);
   text("Hello! I am Aashi", 150 * scaleFactor, 100 * scaleFactor);
 
-  // body
+  // body — lime in dark mode → near-black (slightly transparent) in light mode,
+  // matching the home page's intro-copy treatment.
   textFont(fontB);
   textSize(35 * scaleFactor);
-  fill(234, 255, 151);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend), 215);
   text(
     "I’m a product & UX designer with a graphic design foundation and 4+ years \n of experience collaborating with global brands including Amazon and \n Anheuser-Busch InBev. Rooted in Visual Communications and Strategic \n Branding, I design clear, purposeful solutions that sit at the intersection \n of product thinking, strategy, and visual craft. \n\n I’m currently pursuing a Master’s in Interaction Design & Interactive Art \n at California State University, East Bay, where I’m deepening my focus on \n product-focused digital experiences, user-centered design, interactive \n storytelling, & AI-driven creative workflows. I’m especially interested \n in how emerging technologies can enhance usability, storytelling,\n and impact at scale.\n\n My approach blends product thinking with strong visual systems \n and thoughtful storytelling to build experiences that feel both \n intuitive and impactful.",
     50 * scaleFactor,
@@ -137,7 +153,10 @@ function draw() {
     1000 * scaleFactor
   );
 
-  //Resume Button
+  //Resume Button — always lime green (both themes)
+  push();
+  noStroke();
+  fill(234, 255, 151);
   rect(
     1273 * scaleFactor, 
     0 * scaleFactor, 
@@ -148,6 +167,7 @@ function draw() {
     50 * scaleFactor,
     50 * scaleFactor
   );
+  pop();
   
   image(
     DwnldB, 
@@ -169,6 +189,9 @@ function draw() {
   );
   
   //Contact
+  // Email + location icons: their normal color in dark, tinted black in light.
+  push();
+  tint(lerp(255, 15, themeBlend), lerp(255, 15, themeBlend), lerp(255, 15, themeBlend));
   image(
     email, 
     50 * scaleFactor,
@@ -176,10 +199,11 @@ function draw() {
     50 * scaleFactor,
     50 * scaleFactor
   );
+  pop();
 
   textFont(fontB);
   textSize(36 * scaleFactor);
-  fill(248, 244, 236);
+  fill(...themeColor("text"));
   text(
     "ajain42@horizon.csueastbay.edu",
     130 * scaleFactor,
@@ -188,6 +212,8 @@ function draw() {
     1200 * scaleFactor
   );
 
+  push();
+  tint(lerp(255, 15, themeBlend), lerp(255, 15, themeBlend), lerp(255, 15, themeBlend));
   image(
     lcshn, 
     57 * scaleFactor,
@@ -195,10 +221,11 @@ function draw() {
     35 * scaleFactor,
     50 * scaleFactor
   );
+  pop();
 
   textFont(fontB);
   textSize(36 * scaleFactor);
-  fill(248, 244, 236);
+  fill(...themeColor("text"));
   text(
     "San Jose, California, USA",
     130 * scaleFactor,
@@ -235,6 +262,9 @@ function draw() {
   // Decorative stars
   image(Starimg, 20 * scaleFactor, 90 * scaleFactor, 120 * scaleFactor, 120 * scaleFactor);
   image(Starimg, 1000* scaleFactor, 90 * scaleFactor, 120 * scaleFactor, 120 * scaleFactor);
+  // Outline the two stars so they read against the cream background (light mode).
+  drawStarOutline(20 * scaleFactor, 90 * scaleFactor, 120 * scaleFactor);
+  drawStarOutline(1000 * scaleFactor, 90 * scaleFactor, 120 * scaleFactor);
 
   //cursor management
   let isHovering = false;
@@ -327,6 +357,22 @@ function drawCustomCursor(label) {
 }
 
 // 4-point sparkle (✦): outer points at r, concave inner points at innerR
+// Stroked outline tracing a sparkle-star image at (imgX,imgY) of box `size`.
+// Strengthens in light mode (where the lime star is hard to see on cream).
+function drawStarOutline(imgX, imgY, size) {
+  const vis = themeBlend;
+  if (vis <= 0.001) return;
+  const cx = imgX + size / 2, cy = imgY + size / 2;
+  const outer = size * 0.5, inner = outer * 0.30;
+  push();
+  noFill();
+  stroke(40, 38, 32, 230 * vis);
+  strokeWeight(2.2 * scaleFactor);
+  strokeJoin(ROUND);
+  drawSparkle(cx, cy, outer, inner);
+  pop();
+}
+
 function drawSparkle(cx, cy, r, innerR) {
   push();
   translate(cx, cy);
@@ -340,9 +386,49 @@ function drawSparkle(cx, cy, r, innerR) {
   pop();
 }
 
+// Build drifting clouds confined to the top band.
+function setupClouds() {
+  clouds = [];
+  for (let i = 0; i < CLOUD_COUNT; i++) {
+    clouds.push({
+      img: cloudImgs[i % Math.max(1, cloudImgs.length)],
+      dir: i % 2 === 0 ? 1 : -1,
+      scale: random(0.42, 0.72),
+      x: random(-400, 1600 + 400),
+      y: random(CLOUD_BAND_TOP, CLOUD_BAND_BOTTOM),
+      speed: random(0.15, 0.4),
+      alpha: random(0.55, 0.9)
+    });
+  }
+}
+
+// Draw clouds (design space). vis = fade-in amount (light mode).
+function drawClouds(vis) {
+  if (vis <= 0.001 || cloudImgs.length === 0) return;
+  push();
+  imageMode(CORNER);
+  for (const c of clouds) {
+    if (!c.img || !c.img.width) continue;
+    const w = c.img.width * c.scale * scaleFactor;
+    const h = c.img.height * c.scale * scaleFactor;
+    push();
+    tint(255, 255 * c.alpha * vis);
+    image(c.img, c.x * scaleFactor, c.y * scaleFactor, w, h);
+    pop();
+    c.x += c.speed * c.dir;
+    const wDesign = c.img.width * c.scale;
+    if (c.dir > 0 && c.x > 1600 + 420) { c.x = -wDesign - random(0, 300); c.y = random(CLOUD_BAND_TOP, CLOUD_BAND_BOTTOM); }
+    else if (c.dir < 0 && c.x < -wDesign - 420) { c.x = 1600 + random(0, 300); c.y = random(CLOUD_BAND_TOP, CLOUD_BAND_BOTTOM); }
+  }
+  pop();
+}
+
 function drawGalaxy() {
+  // Galaxy belongs to dark mode only — fully gone in light mode.
+  const vis = 1 - themeBlend;
+  if (vis <= 0.001) return;
   noStroke();
-  fill(255);
+  fill(255, 255, 255, 255 * vis);
 
   for (let s of stars) {
     const twinkle = random(-0.3, 0.3);

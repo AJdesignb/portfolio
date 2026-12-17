@@ -57,12 +57,21 @@ const birdyGameLink = "https://ajdesignb.github.io/AJ-Github/TheBirdyProject/ind
 
 let scaleFactor = 1;
 let canvasWidth = 1600;
+
+// ── Clouds (light-mode only; drift across the TOP of the page) ──
+let cloudImgs = [];
+let clouds = [];
+const CLOUD_COUNT = 5;
+const CLOUD_BAND_TOP = -60;    // start above the top edge so clouds fill from the very top
+const CLOUD_BAND_BOTTOM = 220; // down to roughly where the folders begin
 let canvasHeight = 5290; // adjust as you add more illustrations
 
 function preload() {
   font  = loadFont("Rosean.ttf");
   fontB = loadFont("Coolvetica Rg.otf");
 
+  cloudImgs = [loadImage("cloud1.png", () => {}, () => {}),
+               loadImage("cloud2.png", () => {}, () => {})];
   IllusRedFolder = loadImage("IllusRedFolder.png");
   IllusLBlueFolder = loadImage("IllusLBlueFolder.png");
   IllusPinkFolder = loadImage("IllusPinkFolder.png");
@@ -103,6 +112,9 @@ function setup() {
   const cnv = createCanvas(canvasWidth, canvasHeight);
   const frame = document.querySelector(".canvas-frame");
   if (frame) cnv.parent(frame);
+
+  initTheme();
+  setupClouds();
 
   for (let i = 0; i < STAR_COUNT; i++) {
     stars.push({
@@ -168,8 +180,12 @@ function windowResized() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function draw() {
-  background(15);
+  updateThemeBlend();
+  // Illustrations: canvas flips with the theme — dark in dark mode, cream in
+  // light mode (matching the page). Galaxy in dark; clouds up top in light.
+  background(...themeColor("bg"));
   drawGalaxy();
+  drawClouds(themeBlend);
 
   // ── FOLDER HOVER DETECTION ────────────────────────────────────────────────
   // Each hit area targets only the thin visible tab strip of that folder,
@@ -428,9 +444,48 @@ function draw() {
 // GALAXY
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Build drifting clouds confined to the top band. Alternating direction/art.
+function setupClouds() {
+  clouds = [];
+  for (let i = 0; i < CLOUD_COUNT; i++) {
+    clouds.push({
+      img: cloudImgs[i % Math.max(1, cloudImgs.length)],
+      dir: i % 2 === 0 ? 1 : -1,
+      scale: random(0.42, 0.72),
+      x: random(-400, 1600 + 400),
+      y: random(CLOUD_BAND_TOP, CLOUD_BAND_BOTTOM),
+      speed: random(0.15, 0.4),
+      alpha: random(0.55, 0.9)
+    });
+  }
+}
+
+// Draw clouds (design space). vis = fade-in amount (light mode).
+function drawClouds(vis) {
+  if (vis <= 0.001 || cloudImgs.length === 0) return;
+  push();
+  imageMode(CORNER);
+  for (const c of clouds) {
+    if (!c.img || !c.img.width) continue;
+    const w = c.img.width * c.scale * scaleFactor;
+    const h = c.img.height * c.scale * scaleFactor;
+    push();
+    tint(255, 255 * c.alpha * vis);
+    image(c.img, c.x * scaleFactor, c.y * scaleFactor, w, h);
+    pop();
+    c.x += c.speed * c.dir;
+    const wDesign = c.img.width * c.scale;
+    if (c.dir > 0 && c.x > 1600 + 420) { c.x = -wDesign - random(0, 300); c.y = random(CLOUD_BAND_TOP, CLOUD_BAND_BOTTOM); }
+    else if (c.dir < 0 && c.x < -wDesign - 420) { c.x = 1600 + random(0, 300); c.y = random(CLOUD_BAND_TOP, CLOUD_BAND_BOTTOM); }
+  }
+  pop();
+}
+
 function drawGalaxy() {
+  const vis = 1 - themeBlend;          // galaxy only in dark mode
+  if (vis <= 0.001) return;
   noStroke();
-  fill(255);
+  fill(255, 255, 255, 255 * vis);
 
   for (let s of stars) {
     const twinkle  = random(-0.3, 0.3);
