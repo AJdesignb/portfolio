@@ -185,7 +185,7 @@ function setSpacerHeight() {
     if (main) main.style.display = "none";
     document.body.insertBefore(spacer, document.querySelector(".footer"));
   }
-  const topBuffer = 70;
+  const topBuffer = isMobile ? 10 : 70;
   const contentH = isMobile ? mobileHeight() : CONTENT_HEIGHT;
   spacer.style.height = (contentH * scaleFactor + topBuffer) + "px";
 }
@@ -209,7 +209,7 @@ function calculateCanvasSize() {
 // Total mobile content height (design px): hero + slides (full-bleed 16:9) + gaps.
 function mobileHeight() {
   const slideH = MW * (SLIDE_H / SLIDE_W);   // 16:9 at full width
-  return mHeroH + NUM_SLIDES * slideH + (NUM_SLIDES - 1) * M_SLIDE_GAP + 60;
+  return mHeroH + NUM_SLIDES * slideH + (NUM_SLIDES - 1) * M_SLIDE_GAP + 4;
 }
 
 function windowResized() {
