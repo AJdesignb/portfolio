@@ -117,7 +117,7 @@ function setup() {
     scrollTimeout = setTimeout(() => { scrollDirection = ""; }, 800);
   });
 
-  noCursor(); // hide the real cursor — we draw a custom one
+  if (!isMobile) noCursor(); // custom cursor on desktop only
 }
 
 // Create/size an invisible spacer so the page scrolls the full content height.
@@ -135,20 +135,31 @@ function setSpacerHeight() {
   }
   // Small buffer accounts for the top padding we push the content down by
   // (header height + gaps) so the last image stays fully reachable.
-  const topBuffer = 70;
-  spacer.style.height = (CONTENT_HEIGHT * scaleFactor + topBuffer) + "px";
+  const topBuffer = isMobile ? 10 : 70;
+  const contentH = isMobile ? mMeasuredH : CONTENT_HEIGHT;
+  spacer.style.height = (contentH * scaleFactor + topBuffer) + "px";
 }
 
-function calculateCanvasSize() {
-  const baseWidth = 1600; // the content's design width
+// ── Mobile layout (phones < 768px): single-column, full-bleed images, stacked
+//    poem stanzas. mMeasuredH holds the total content height from the last pass.
+const MOBILE_BP = 768;
+let isMobile = false;
+const MW = 430;
+const M_PADX = 22;
+const M_IMG_GAP = 10;
+let mMeasuredH = 6000;   // refined each frame by drawMobile()
 
-  // Scale the 1600px design space to fit the viewport width, but never scale
-  // UP past 1:1 — so on wide monitors the content caps at 1600px wide and sits
-  // centered with margins (the "framed" look). A small side padding keeps it
-  // off the very edges.
+function calculateCanvasSize() {
+  isMobile = windowWidth < MOBILE_BP;
+  if (isMobile) {
+    scaleFactor = windowWidth / MW;
+    canvasWidth = windowWidth;
+    canvasHeight = mMeasuredH * scaleFactor;   // set after first mobile layout pass
+    return;
+  }
+  const baseWidth = 1600; // the content's design width
   const sidePadding = 48;
   scaleFactor = Math.min(1, (windowWidth - sidePadding * 2) / baseWidth);
-
   canvasWidth = baseWidth * scaleFactor;
   canvasHeight = CONTENT_HEIGHT * scaleFactor;
 }
@@ -169,12 +180,158 @@ function windowResized() {
   }
 }
 
+// Poem stanzas (clean text; mobile wraps naturally). Desktop uses its own copies.
+const M_STANZAS = [
+  "What do you do when, once what was magic, becomes the poison for the town? This world that was a miracle created becomes a snake that gulps you down. Who is to be blamed? This world, the magicians or the imposters who reside?! What did you do to my eyes? What did you do to my mind? How did you change my sight? Now I feel I'm blind...\n\nWhy did you leave the twinkle in your heart behind? Why did you change your mind? I see you walking forward wearing this mask, drowning yourself deep down in the pool of doubt! I made each one of you with a fire in your heart. A fire that burns within, made you shine bright and find your own path.",
+  "Yet far above from here, I see this trail of fear, as dingy is this path, I follow it to there, where the sounds of all who are caged behind this mask are refusing to fight for their own lost light! Walking blindly following the mass, smothering their own laughs, their faces, their bodies, the fire in their hearts...\n\nWho is this trickster leading this trail?! Who is this imposter taking over their tale?! How did this miracle, this tilism, this O' so magical world of thee, become this ugly sphere of lies, sham, pretence and trickery?! What is it that my magicians seek?! Who is making their magic weak?! What are they trading their fire for?! What is it that they want more?!",
+  "When I made them, I made them complete. I made them of magic, with a little dust of love, pinch of sorrows, dash of adventures, dollops of courage and a heartbeat. Take off the false armour, and hear it beat! See the light shine bright and stand on your feet!\n\nI say you break free from the shackles you have tied, take off that mask, there is no need to hide! Tell the world you are someone else, spread your wings & show your wealth... This colour, this mole, those freckles are yours. O magician, own up now or you'll forever be lost, in this maze of darkness & at what cost?!",
+  "Deemed insignificant by your own unsettled mind! If you still choose to turn blind... then I demand it all back! O'Ungracious magician, there is nothing that you lack!\n\nI demand the parts of you that are tucked away so deep, I demand your fragments, your ruins, every piece of debris you choose to leap! Give it all to me, I will only love you more fiercely. Release every strand of your tightly woven existence, else you don't deserve to be!"
+];
+
+// ─── MOBILE DRAW ─────────────────────────────────────────────────────────────
+function drawMobile() {
+  const sf = scaleFactor;
+  const padX = M_PADX;
+  const fg = themeColor("text");
+  const scrollY = window.scrollY || 0;
+  const colW = MW - padX * 2;
+
+  const headerEl = document.querySelector(".site-header");
+  const headerPx = headerEl ? headerEl.getBoundingClientRect().height : 90;
+
+  push();
+  translate(0, -scrollY);
+  drawGalaxy(width, 600 * sf);
+  drawClouds(themeBlend);
+  pop();
+
+  push();
+  translate(0, -scrollY);
+  textAlign(LEFT, TOP);
+  let ty = (headerPx / sf) + 24;
+
+  // Title (2 lines)
+  textFont(font);
+  textSize(42 * sf);
+  textLeading(46 * sf);
+  fill(fg[0], fg[1], fg[2]);
+  text("ANGRY GOD'S DILEMMA ~ A Lament", padX * sf, ty * sf, colW * sf);
+  ty += mWrapLines("ANGRY GOD'S DILEMMA ~ A Lament", colW * sf, 42 * sf, font) * 46 + 14;
+
+  // Subtitle
+  textFont(fontB);
+  textSize(19 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 220); }
+  text("Inspired by Tilism e-Hoshruba", padX * sf, ty * sf, colW * sf);
+  ty += 34;
+
+  // Tags
+  textSize(13 * sf);
+  textLeading(19 * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend));
+  text("Storytelling · Illustration · Typography\n8 Weeks · Bangalore, India", padX * sf, ty * sf, colW * sf, 60 * sf);
+  ty += 52;
+
+  // Intro paragraph
+  ty = mPara(
+    "This project adapts magical excerpts from Tilism-e-Hoshruba to explore how its fictional world reflects issues in our real one. Inspired by Amar Ayyar's Zambil trickery, where he disguises himself to deceive others, the work draws parallels to how people today hide their true identities to appear socially acceptable.\n\nThrough this reinterpretation, it raises questions about gender stereotypes, individuality, self-view, and self-acceptance — using the story's aesthetic, magic, and narrative twists to highlight contemporary social crises and encourage readers to reflect on their own identities.",
+    padX, ty, colW, 15, sf, 230);
+  ty += 18;
+
+  // Cover image (HoshimgB, full-bleed)
+  ty = mImg(HoshimgB, ty, 1.415, sf, scrollY);
+
+  // "The Lament" heading
+  textFont(font); textSize(34 * sf); textLeading(38 * sf);
+  fill(fg[0], fg[1], fg[2]); textAlign(LEFT, TOP);
+  text("The Lament", padX * sf, ty * sf, colW * sf);
+  ty += 50;
+
+  // 4 stanzas stacked
+  for (const st of M_STANZAS) {
+    ty = mPara(st, padX, ty, colW, 15, sf, 230);
+    ty += 20;
+  }
+  // Credit
+  textFont(fontB); textSize(13 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 180); }
+  textAlign(LEFT, TOP);
+  text("~ Written by, Aashi J. (2021)", padX * sf, ty * sf, colW * sf);
+  ty += 36;
+
+  // Project images
+  ty = mImg(HoshimgC, ty, 1.778, sf, scrollY);
+  ty = mImg(HoshimgF, ty, 1.415, sf, scrollY);
+  ty = mImg(HoshimgG, ty, 1.415, sf, scrollY);
+
+  // "Illustrated Excerpts" heading
+  textFont(font); textSize(34 * sf); textLeading(38 * sf);
+  fill(fg[0], fg[1], fg[2]); textAlign(LEFT, TOP);
+  text("Illustrated Excerpts from the Poem...", padX * sf, ty * sf, colW * sf);
+  ty += mWrapLines("Illustrated Excerpts from the Poem...", colW * sf, 34 * sf, font) * 38 + 14;
+
+  // Excerpt images
+  ty = mImg(HoshimgJ, ty, 1.415, sf, scrollY);
+  ty = mImg(HoshimgD, ty, 1.415, sf, scrollY);
+  ty = mImg(HoshimgE, ty, 1.416, sf, scrollY);
+  ty = mImg(HoshimgK, ty, 1.488, sf, scrollY);
+
+  pop();
+
+  // Record total height for the spacer/canvas.
+  mMeasuredH = ty + 20;
+}
+
+// Draw a wrapped paragraph; returns the new y (design px). size in design px.
+function mPara(str, padX, y, colW, size, sf, alpha) {
+  push();
+  textFont(fontB);
+  textSize(size * sf);
+  textLeading((size + 7) * sf);
+  const c = themeColor("text");
+  fill(c[0], c[1], c[2], alpha);
+  textAlign(LEFT, TOP);
+  text(str, padX * sf, y * sf, colW * sf, 2000 * sf);
+  pop();
+  const lines = mWrapLines(str, colW * sf, size * sf, fontB);
+  return y + lines * (size + 7) + 6;
+}
+
+// Draw a full-bleed image at its aspect ratio; returns new y.
+function mImg(img, y, ar, sf, scrollY) {
+  const h = MW / ar;
+  if (img) {
+    const vh = window.innerHeight || height;
+    const top = y * sf - scrollY;
+    if (!(top + h * sf < -300 || top > vh + 300)) image(img, 0, y * sf, width, h * sf);
+  }
+  return y + h + M_IMG_GAP;
+}
+
+function mWrapLines(str, maxW, size, fnt) {
+  push(); textFont(fnt); textSize(size);
+  let total = 0;
+  for (const para of String(str).split("\n")) {
+    if (para === "") { total += 1; continue; }
+    const words = para.split(" ");
+    let lines = 1, cur = "";
+    for (const w of words) {
+      const t = cur ? cur + " " + w : w;
+      if (textWidth(t) > maxW && cur) { lines++; cur = w; } else cur = t;
+    }
+    total += lines;
+  }
+  pop();
+  return total;
+}
+
 // ─── DRAW ────────────────────────────────────────────────────────────────────
 
 function draw() {
   updateThemeBlend();
-  // Cream page background on the sides (matches the rest of the site).
   background(...themeColor("bg"));
+
+  if (isMobile) { drawMobile(); return; }
 
   // The centered content frame: 1600px-wide design column.
   const contentW = 1600 * scaleFactor;
