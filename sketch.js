@@ -161,6 +161,7 @@ let MAimg;
 let SAimg;
 let HWimg;
 let KRimg;
+let KRgameImg;    // Karigar game preview (shown in the expanded Karigar bar → links to the game)
 
 let bgimg;
 let wbTopRight;   // mobile hero wave — top-right
@@ -269,6 +270,7 @@ function preload() {
 
   // Karigar tile image (landscape card art)
   KRimg = loadImage("karigar-img/karigar-card.png", () => {}, () => {});
+  KRgameImg = loadImage("Karigar Game preview.png", () => {}, () => {});
 
   // Mobile hero wave art (two pieces).
   wbTopRight = loadImage("wb-topright.png", () => {}, () => {});
@@ -346,6 +348,12 @@ function setup() {
     const scaleY = height / r.height;
     const cxp = (t.clientX - r.left) * scaleX;
     const cyp = (t.clientY - r.top) * scaleY;
+    // Karigar game button first — opens the live game in a new tab.
+    if (mobileGameArea &&
+        cxp >= mobileGameArea.x && cxp <= mobileGameArea.x + mobileGameArea.w &&
+        cyp >= mobileGameArea.y && cyp <= mobileGameArea.y + mobileGameArea.h) {
+      window.open(mobileGameArea.url, "_blank", "noopener"); return;
+    }
     for (const a of mobileCardAreas) {
       if (cxp >= a.x && cxp <= a.x + a.w && cyp >= a.y && cyp <= a.y + a.h) {
         window.location.href = a.link; return;
@@ -478,6 +486,7 @@ function setupSkillWords() {
 // title + by-line + pills below). No hover needed; tapping a card opens it.
 // ─────────────────────────────────────────────────────────────────────────────
 let mobileCardAreas = [];   // screen-space tap targets {link, x, y, w, h}
+let mobileGameArea = null;  // Karigar game button tap target (opens game in new tab)
 let mStripOffset = 0;       // mobile skill-strip scroll position
 
 function drawMobile() {
@@ -576,11 +585,12 @@ function drawMobile() {
 
   // ── Project cards (image on top, text below) ──
   mobileCardAreas = [];
+  mobileGameArea = null;
   const projects = projectList();
   let cardTop = mobileCardsTop();
   for (const p of projects) {
     drawMobileCard(p, cardTop);
-    cardTop += M_CARD_H + M_CARD_GAP;
+    cardTop += M_CARD_H + cardExtraH(p) + M_CARD_GAP;
   }
 
   // Custom cursor is pointless on touch; draw nothing here.
@@ -611,7 +621,7 @@ function drawMobileCard(p, topDesign) {
   const tint = p.tint || [234, 255, 151];
 
   // Tap target = whole card.
-  mobileCardAreas.push({ link: p.link, x: 0, y: topY, w: width, h: (M_CARD_H) * sf });
+  mobileCardAreas.push({ link: p.link, x: 0, y: topY, w: width, h: (M_CARD_H + cardExtraH(p)) * sf });
 
   // Image. Two modes per project:
   //   mCover = true  → EDGE-TO-EDGE (fill full width, crop top/bottom, clipped).
@@ -717,12 +727,43 @@ function drawMobileCard(p, topDesign) {
   const pillsBottom = py + pH;
   pop();
 
-  // Divider line — a consistent gap below the pills (not tied to card height),
-  // so the space between pills and line is the same for every project.
+  // ── Karigar only: "Play the game" button under the pills (same format as the
+  //    Karigar project page, but the play icon is the game-preview image). ──
+  // All screen-space px below. `contentBottom` tracks where the divider goes.
+  let contentBottom = pillsBottom;
+  if (p.id === "karigar") {
+    const bx = x0;                       // card left (already screen px)
+    const bh = 60 * sf;                  // row height (no background block)
+    const bTop = pillsBottom + 16 * sf;
+    // Game preview image on the left (a bit bigger than the old icon).
+    let iconW = 0;
+    if (KRgameImg && KRgameImg.width) {
+      const iconH = bh;                  // fill the row height
+      iconW = iconH * (KRgameImg.width / KRgameImg.height);
+      push();
+      imageMode(CORNER);
+      image(KRgameImg, bx, bTop, iconW, iconH);
+      pop();
+    }
+    // "Play the game" text to the right of the icon.
+    push();
+    textFont(fontB); textSize(20 * sf); textAlign(LEFT, CENTER);
+    fill(fg[0], fg[1], fg[2]);
+    const labelX = bx + iconW + 14 * sf;
+    text("Play the game here", labelX, bTop + bh / 2 - 2 * sf);
+    const labelW = textWidth("Play the game here");
+    pop();
+    // Tap target spans the icon + label, checked before the card link.
+    mobileGameArea = { x: bx, y: bTop, w: (iconW + 14 * sf + labelW), h: bh, url: KARIGAR_GAME_URL };
+    contentBottom = bTop + bh;
+  }
+
+  // Divider line — a consistent gap below the pills/button (not tied to card
+  // height), so the spacing is the same for every project.
   push();
   stroke(lineCol[0], lineCol[1], lineCol[2], 120);
   strokeWeight(1 * sf);
-  const divY = pillsBottom + 26 * sf;
+  const divY = contentBottom + 26 * sf;
   line(x0, divY, x0 + cardW, divY);
   pop();
 }
@@ -788,6 +829,15 @@ function draw() {
   pop();
 
   let isHovering = false;
+  let cursorLabel = "";   // overrides the default "SEE" for special targets
+
+  // Karigar game preview → "PLAY" (checked first; it sits over the Karigar bar).
+  if (gamePreviewArea &&
+      mouseX >= gamePreviewArea.x && mouseX <= gamePreviewArea.x + gamePreviewArea.w &&
+      mouseY >= gamePreviewArea.y && mouseY <= gamePreviewArea.y + gamePreviewArea.h) {
+    isHovering = true;
+    cursorLabel = "PLAY";
+  }
 
   if (false && window.brandAreas) {
     for (const a of window.brandAreas) {
@@ -829,9 +879,9 @@ function draw() {
   );
   pop();
 
-  // Custom cursor (same system as the illustrations page): "SEE" label over
-  // clickable areas, up/down scroll arrows otherwise.
-  drawCustomCursor(isHovering ? "SEE" : "");
+  // Custom cursor (same system as the illustrations page): "PLAY" over the game
+  // preview, "SEE" over other clickable areas, scroll arrows otherwise.
+  drawCustomCursor(cursorLabel || (isHovering ? "SEE" : ""));
 }
 
 function drawCustomCursor(label) {
@@ -1464,12 +1514,17 @@ const M_CARD_TEXT_H = 190;      // title + byline + pills area per card
 const M_CARD_GAP = 28;          // gap between cards
 const M_CARD_H = M_CARD_IMG_H + M_CARD_TEXT_H;  // full card height
 const M_FOOT_PAD = 60;          // bottom breathing room
+// Karigar's card is taller: it carries a "Play the game" button under the pills.
+const M_KARIGAR_EXTRA_H = 76;   // 16 gap + 60 play-row (design px)
+function cardExtraH(p) { return p && p.id === "karigar" ? M_KARIGAR_EXTRA_H : 0; }
 
 // Total mobile content height (design px) for the canvas/spacer.
 function mobileLayoutHeight() {
-  const n = projectList().length;
+  const projects = projectList();
+  const n = projects.length;
   const cardsTop = M_HERO_TOP + M_HERO_H + M_STRIP_H + M_SECTION_LABEL_H;
-  return cardsTop + n * M_CARD_H + (n - 1) * M_CARD_GAP + M_FOOT_PAD;
+  const extra = projects.reduce((a, p) => a + cardExtraH(p), 0);
+  return cardsTop + n * M_CARD_H + extra + (n - 1) * M_CARD_GAP + M_FOOT_PAD;
 }
 // Design-space y where the first mobile project card starts.
 function mobileCardsTop() {
@@ -1477,6 +1532,10 @@ function mobileCardsTop() {
 }
 let barHover = {};              // eased 0..1 hover per project id
 let barAreas = [];              // screen-space hit areas {id, link, x, y, w, h}
+// The Karigar expanded bar shows a game-preview image that links to the live
+// game (opens in a new tab). Screen-space rect set during draw; null when hidden.
+const KARIGAR_GAME_URL = "https://ajdesignb.github.io/AJ-Github/Kaarigar/";
+let gamePreviewArea = null;
 let focusedProject = null;      // project id highlighted via keyboard focus
 
 // Called from index.html when a project link gains/loses keyboard focus.
@@ -1567,6 +1626,7 @@ let bleedQueue = [];  // bleed images deferred to draw on top of all divider lin
 function drawProjectBars(offsetY) {
   barAreas = [];
   bleedQueue = [];
+  gamePreviewArea = null;
   const projects = projectList();
   let topY = BAR_TOP;
   for (const p of projects) {
@@ -1747,6 +1807,33 @@ function drawProjectBar(p, topYDesign, offsetY) {
     pop();   // close the outer pills push (this was missing → transform leak)
   }
 
+  // ── Karigar only: game-preview image in the MIDDLE of the bar (nudged toward
+  //    the right preview), fades/slides in on hover. Links to the live game. ──
+  if (p.id === "karigar" && h > 0.01 && KRgameImg && KRgameImg.width) {
+    const inset = 18 * scaleFactor;
+    const gH = (barH - inset * 2);                       // fit the bar height
+    const gW = gH * (KRgameImg.width / KRgameImg.height);
+    // Center of the bar, then shift right so it sits closer to the right preview.
+    const barMidX = (x0 + x1) / 2;
+    const shiftRight = (x1 - x0) * 0.18;                 // nudge toward the right image
+    const gX = barMidX - gW / 2 + shiftRight + (1 - h) * 40 * scaleFactor;
+    const gY = barTopY + (barH - gH) / 2;
+    push();
+    // soft drop shadow so it reads as a distinct, tappable tile
+    drawingContext.save();
+    drawingContext.shadowColor = `rgba(0,0,0,${0.45 * h})`;
+    drawingContext.shadowBlur = 18 * scaleFactor;
+    drawingContext.shadowOffsetY = 6 * scaleFactor;
+    imageMode(CORNER);
+    tint(255, 255 * h);
+    image(KRgameImg, gX, gY, gW, gH);
+    drawingContext.restore();
+    pop();
+    // Screen-space hit area: the image is drawn in content space (offset by
+    // offsetY via the caller's translate), so add offsetY to get screen y.
+    gamePreviewArea = { x: gX, y: gY + offsetY, w: gW, h: gH, url: KARIGAR_GAME_URL };
+  }
+
   // ── Preview image on the far right (fade + slide in on hover) ──
   if (h > 0.01 && p.img && p.img.width) {
     const inset = 6;                           // small gap to the top/bottom lines
@@ -1872,6 +1959,14 @@ function mousePressed() {
   // Mobile taps are handled by the touchstart/touchend listeners (which can tell
   // a real tap from a scroll), so skip all canvas hit-testing here on mobile.
   if (isMobile) return;
+
+  // Karigar game preview — takes priority over the bar's page link; opens the
+  // live game in a new tab.
+  if (gamePreviewArea &&
+      mouseX >= gamePreviewArea.x && mouseX <= gamePreviewArea.x + gamePreviewArea.w &&
+      mouseY >= gamePreviewArea.y && mouseY <= gamePreviewArea.y + gamePreviewArea.h) {
+    window.open(gamePreviewArea.url, "_blank", "noopener"); return;
+  }
 
   // Project bars — click anywhere on a bar → its page.
   for (const a of barAreas) {
