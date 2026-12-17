@@ -123,7 +123,7 @@ function setup() {
     scrollTimeout = setTimeout(() => { scrollDirection = ""; }, 800);
   });
 
-  noCursor(); // hide the real cursor — we draw a custom one
+  if (!isMobile) noCursor(); // custom cursor on desktop only
 }
 
 // Create/size an invisible spacer so the page scrolls the full content height.
@@ -141,22 +141,42 @@ function setSpacerHeight() {
   }
   // Small buffer accounts for the top padding we push the content down by
   // (header height + gaps) so the last image stays fully reachable.
-  const topBuffer = 120;
-  spacer.style.height = (CONTENT_HEIGHT * scaleFactor + topBuffer) + "px";
+  const topBuffer = isMobile ? 10 : 120;
+  const contentH = isMobile ? mobileHeight() : CONTENT_HEIGHT;
+  spacer.style.height = (contentH * scaleFactor + topBuffer) + "px";
 }
 
-function calculateCanvasSize() {
-  const baseWidth = 1600; // the content's design width
+// ── Mobile layout (phones < 768px): full-bleed, stacked, bigger. ─────────────
+const MOBILE_BP = 768;
+let isMobile = false;
+const MW = 430;                  // mobile design-space width
+const M_PADX = 22;               // hero side padding (images are full-bleed)
+const M_IMG_GAP = 10;            // small gap between full-bleed images
+let mHeroH = 360;                // hero TEXT-block height (refined in draw)
+const BC_IMGS_M = [];            // filled in setup with the 11 stacked images
 
-  // Scale the 1600px design space to fit the viewport width, but never scale
-  // UP past 1:1 — so on wide monitors the content caps at 1600px wide and sits
-  // centered with margins (the "framed" look). A small side padding keeps it
-  // off the very edges.
+function calculateCanvasSize() {
+  isMobile = windowWidth < MOBILE_BP;
+  if (isMobile) {
+    scaleFactor = windowWidth / MW;      // full-bleed: design width = phone width
+    canvasWidth = windowWidth;
+    canvasHeight = mobileHeight() * scaleFactor;
+    return;
+  }
+  const baseWidth = 1600; // the content's design width
   const sidePadding = 48;
   scaleFactor = Math.min(1, (windowWidth - sidePadding * 2) / baseWidth);
-
   canvasWidth = baseWidth * scaleFactor;
   canvasHeight = CONTENT_HEIGHT * scaleFactor;
+}
+
+// Number of stacked body images (BCimgA..K) = 11.
+const BC_STACK_COUNT = 11;
+function mobileHeight() {
+  const imgH = MW * (900 / 1440);      // images are 1.6 aspect
+  // text block + 12 full-bleed images (cover + 11). The last image has no gap
+  // after it, so subtract one M_IMG_GAP; tiny bottom margin only.
+  return mHeroH + (BC_STACK_COUNT + 1) * imgH + BC_STACK_COUNT * M_IMG_GAP + 4;
 }
 
 function windowResized() {
@@ -175,12 +195,112 @@ function windowResized() {
   }
 }
 
+// ─── MOBILE DRAW ─────────────────────────────────────────────────────────────
+function drawMobile() {
+  const sf = scaleFactor;
+  const padX = M_PADX;
+  const fg = themeColor("text");
+  const scrollY = window.scrollY || 0;
+  const colW = MW - padX * 2;
+
+  // Start hero below the fixed header (measure its real height).
+  const headerEl = document.querySelector(".site-header");
+  const headerPx = headerEl ? headerEl.getBoundingClientRect().height : 90;
+  const heroTop = (headerPx / sf) + 24;
+
+  // Galaxy + clouds behind the hero top.
+  push();
+  translate(0, -scrollY);
+  drawGalaxy(width, mHeroH * sf);
+  drawClouds(themeBlend);
+  pop();
+
+  push();
+  translate(0, -scrollY);
+  textAlign(LEFT, TOP);
+  let ty = heroTop;
+
+  // Title (wraps to 2 lines on mobile)
+  textFont(font);
+  textSize(46 * sf);
+  textLeading(48 * sf);
+  fill(fg[0], fg[1], fg[2]);
+  text("BALANCING CONNECTIONS", padX * sf, ty * sf, colW * sf);
+  ty += 108;
+
+  // Subtitle
+  textFont(fontB);
+  textSize(20 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 220); }
+  text("Designing Playful Interactions", padX * sf, ty * sf, colW * sf);
+  ty += 36;
+
+  // Tag lines
+  textSize(14 * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend));
+  text("Interaction Design · Research · User Testing", padX * sf, ty * sf, colW * sf);
+  ty += 20;
+  text("Human-Centered Social Intervention", padX * sf, ty * sf, colW * sf);
+  ty += 40;
+
+  // Body paragraph
+  textFont(fontB);
+  textSize(15 * sf);
+  textLeading(22 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 230); }
+  const body = "This project applies human-centered design to social isolation among international students in campus quads. Research uncovered a disconnect between shared space and shared experience. The intervention uses spatial systems and interaction cues to foster low-pressure, organic peer connection.";
+  text(body, padX * sf, ty * sf, colW * sf, 400 * sf);
+  // advance past the wrapped body (measure line count)
+  const bodyLines = Math.max(1, mWrapLines(body, colW * sf, 15 * sf, fontB));
+  ty += bodyLines * 22 + 24;
+
+  // Record the TEXT-block height (before any images) — used by mobileHeight()
+  // which separately counts all 12 images, so nothing is double-counted.
+  mHeroH = ty;
+
+  // Cover image — full-bleed
+  const imgH = MW * (900 / 1440);
+  drawCullM(BCimg, ty * sf, width, imgH * sf, scrollY);
+  ty += imgH + M_IMG_GAP;
+
+  // 11 stacked body images — full-bleed
+  const imgs = [BCimgA, BCimgB, BCimgC, BCimgD, BCimgE, BCimgF, BCimgG, BCimgH, BCimgI, BCimgJ, BCimgK];
+  for (const im of imgs) {
+    drawCullM(im, ty * sf, width, imgH * sf, scrollY);
+    ty += imgH + M_IMG_GAP;
+  }
+  pop();
+}
+
+// Mobile cull-draw (full-bleed): y already in screen-design px, offset by scroll.
+function drawCullM(img, y, w, h, scrollY) {
+  if (!img) return;
+  const vh = window.innerHeight || height;
+  const top = y - scrollY;
+  if (top + h < -300 || top > vh + 300) return;
+  image(img, 0, y, w, h);
+}
+
+// Estimate wrapped line count for a string at a given width/size/font.
+function mWrapLines(str, maxW, size, fnt) {
+  push(); textFont(fnt); textSize(size);
+  const words = String(str).split(" ");
+  let lines = 1, cur = "";
+  for (const w of words) {
+    const test = cur ? cur + " " + w : w;
+    if (textWidth(test) > maxW && cur) { lines++; cur = w; } else cur = test;
+  }
+  pop();
+  return lines;
+}
+
 // ─── DRAW ────────────────────────────────────────────────────────────────────
 
 function draw() {
   updateThemeBlend();
-  // Cream page background on the sides (matches the rest of the site).
   background(...themeColor("bg"));
+
+  if (isMobile) { drawMobile(); return; }
 
   // The centered content frame: 1600px-wide design column.
   const contentW = 1600 * scaleFactor;
