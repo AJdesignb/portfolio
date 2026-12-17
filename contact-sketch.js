@@ -18,6 +18,7 @@ let LinkdIn;
 let GitHb;
 
 let illus;
+let illusM;        // portrait crop used on mobile
 
 let stars = [];
 const STAR_COUNT = 600;
@@ -45,6 +46,7 @@ function preload() {
   GitHb = loadImage("GhubL.png");
   Insta = loadImage("Insta.png");
   illus = loadImage("ContactPIllus.png");
+  illusM = loadImage("ContactPIllus copy.png"); // portrait crop for mobile
 }
 
 function setup() {
@@ -76,13 +78,31 @@ function setup() {
     scrollTimeout = setTimeout(() => { scrollDirection = ""; }, 800);
   });
 
-  noCursor(); // hide the real cursor — we draw a custom one
+  if (!isMobile) noCursor(); // custom cursor on desktop only
 }
 
+// ── Mobile layout (phones < 768px): single readable column. ─────────────────
+const MOBILE_BP = 768;
+let isMobile = false;
+const MW = 430;                 // mobile design width
+const M_PADX = 24;
+// Mobile tap-target rects (design space), filled in during drawMobile() so
+// mousePressed()/hover can hit-test the reflowed positions.
+let mResumeRect = null;         // {x,y,w,h}
+let mSocialRects = { li: null, gh: null, ig: null };
+
 function calculateCanvasSize() {
+  isMobile = windowWidth < MOBILE_BP;
+  if (isMobile) {
+    scaleFactor = windowWidth / MW;
+    canvasWidth = windowWidth;
+    canvasHeight = mobileContentHeight() * scaleFactor;
+    return;
+  }
+
   const baseWidth = 1600;
   const baseHeight = 1200;
-  
+
   if (windowWidth < 768) {
     scaleFactor = 0.4;
     canvasWidth = baseWidth * scaleFactor;
@@ -100,6 +120,42 @@ function calculateCanvasSize() {
     canvasWidth = baseWidth;
     canvasHeight = baseHeight;
   }
+}
+
+// Mobile block metrics (design units). Kept in sync with drawMobile().
+const M_TITLE_SIZE = 40, M_TITLE_LEAD = 44;
+const M_BODY_SIZE = 16, M_BODY_LEAD = 24;
+const M_LABEL_SIZE = 16, M_LABEL_LEAD = 22;
+// Body copy split into paragraphs; drawn wrapped, so we count lines at runtime.
+const M_BODY_PARAS = [
+  "I'm a product & UX designer with a graphic design foundation and 4+ years of experience collaborating with global brands including Amazon and Anheuser-Busch InBev. Rooted in Visual Communications and Strategic Branding, I design clear, purposeful solutions that sit at the intersection of product thinking, strategy, and visual craft.",
+  "I'm currently pursuing a Master's in Interaction Design & Interactive Art at California State University, East Bay, where I'm deepening my focus on product-focused digital experiences, user-centered design, interactive storytelling, & AI-driven creative workflows. I'm especially interested in how emerging technologies can enhance usability, storytelling, and impact at scale.",
+  "My approach blends product thinking with strong visual systems and thoughtful storytelling to build experiences that feel both intuitive and impactful."
+];
+
+// Total mobile content height (design units). Falls back to an estimate before
+// fonts load; drawMobile() resizes the canvas to the true height each frame.
+function mobileContentHeight() {
+  const headerEl = document.querySelector(".site-header");
+  const headerPx = headerEl ? headerEl.getBoundingClientRect().height : 120;
+  const sf = (typeof scaleFactor === "number" && scaleFactor) ? scaleFactor : (windowWidth / MW);
+  const colW = MW - M_PADX * 2;
+
+  let y = (headerPx / sf) + 20;
+  y += M_TITLE_LEAD + 16;              // title (one line)
+  // body paragraphs (rough; drawMobile() resizes to the true height each frame)
+  let bodyLines = 0;
+  if (typeof font !== "undefined") {
+    for (const p of M_BODY_PARAS) bodyLines += mWrapLines(p, colW, M_BODY_SIZE, fontB) + 1; // +1 gap line
+  } else {
+    bodyLines = 28; // rough estimate pre-font
+  }
+  y += Math.max(190, bodyLines * M_BODY_LEAD) + 16; // at least the illustration band
+  y += M_LABEL_LEAD + 10;              // email row
+  y += M_LABEL_LEAD + 24;             // location row
+  y += 70 + 24;                        // socials row (icons ~56 tall)
+  y += 70 + 30;                        // resume button
+  return y;
 }
 
 function windowResized() {
@@ -124,6 +180,8 @@ function draw() {
   background(...themeColor("bg"));
   drawGalaxy();
   drawClouds(themeBlend);
+
+  if (isMobile) { drawMobile(); return; }
 
   // Main Heading — cream in dark, black in light.
   textFont(font);
@@ -316,6 +374,179 @@ function draw() {
   drawCustomCursor(isHovering ? "SEE" : "");
 }
 
+// ─── MOBILE DRAW ─────────────────────────────────────────────────────────────
+function drawMobile() {
+  const sf = scaleFactor;
+  const padX = M_PADX;
+  const colW = MW - padX * 2;
+  const fg = themeColor("text");
+
+  const headerEl = document.querySelector(".site-header");
+  const headerPx = headerEl ? headerEl.getBoundingClientRect().height : 120;
+
+  textAlign(LEFT, TOP);
+  let ty = (headerPx / sf) + 20;   // clear the (possibly wrapped) fixed header
+
+  // ── Decorative stars flanking the title (like desktop) ──
+  const starSz = 46;
+  const titleY = ty;
+  if (Starimg && Starimg.width) {
+    image(Starimg, padX * sf, (titleY - 6) * sf, starSz * sf, starSz * sf);
+  }
+
+  // ── Title (offset right to sit after the leading star) ──
+  textFont(font);
+  textSize(M_TITLE_SIZE * sf); textLeading(M_TITLE_LEAD * sf);
+  fill(fg[0], fg[1], fg[2]);
+  const titleX = padX + starSz + 8;
+  text("HELLO! I AM AASHI", titleX * sf, ty * sf, (MW - titleX - padX + starSz) * sf);
+  // trailing star after the title text
+  if (Starimg && Starimg.width) {
+    const tw = (function(){ push(); textFont(font); textSize(M_TITLE_SIZE); const w = textWidth("HELLO! I AM AASHI"); pop(); return w; })();
+    const trailX = titleX + tw + 8;
+    if (trailX + starSz <= MW - 4)
+      image(Starimg, trailX * sf, (titleY - 6) * sf, starSz * sf, starSz * sf);
+  }
+  ty += M_TITLE_LEAD + 16;
+
+  // ── Illustration on the RIGHT; copy flows on the LEFT beside it, then
+  //    spans full width once it passes the bottom of the illustration. ──
+  const illoW = 220;                       // illustration width (design units)
+  const illoX = MW - illoW;                // flush to the right screen edge
+  const illoTop = ty;
+  // Portrait crop: height follows its true aspect ratio so she reads large.
+  const illoImg = (illusM && illusM.width) ? illusM : illus;
+  const illoAR = (illoImg && illoImg.width) ? (illoImg.width / illoImg.height) : 1;
+  const illoH = illoW / illoAR;
+  if (illoImg && illoImg.width) image(illoImg, illoX * sf, illoTop * sf, illoW * sf, illoH * sf);
+  const illoBottom = illoTop + illoH;
+  const narrowW = illoX - padX - 14;       // left column width beside the illustration
+
+  textFont(fontB);
+  textSize(M_BODY_SIZE * sf); textLeading(M_BODY_LEAD * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend), 230);
+
+  // Flow all paragraphs as one stream; wrap narrow while beside the illustration,
+  // full width below it. Keeps the copy parallel to the girl, no empty band.
+  ty = mFlowBody(M_BODY_PARAS, padX, ty, narrowW, colW, illoBottom, sf);
+  // make sure we clear the illustration even if copy was short
+  ty = Math.max(ty, illoBottom + 8);
+  ty += 16;
+
+  // ── Contact: email ──
+  push();
+  tint(lerp(255, 15, themeBlend), lerp(255, 15, themeBlend), lerp(255, 15, themeBlend));
+  if (email && email.width) image(email, padX * sf, ty * sf, 22 * sf, 22 * sf);
+  pop();
+  textFont(fontB); textSize(M_LABEL_SIZE * sf); textLeading(M_LABEL_LEAD * sf);
+  fill(fg[0], fg[1], fg[2]);
+  text("ajain42@horizon.csueastbay.edu", (padX + 32) * sf, ty * sf, (colW - 32) * sf);
+  ty += M_LABEL_LEAD + 10;
+
+  // ── Contact: location ──
+  push();
+  tint(lerp(255, 15, themeBlend), lerp(255, 15, themeBlend), lerp(255, 15, themeBlend));
+  if (lcshn && lcshn.width) image(lcshn, (padX + 2) * sf, ty * sf, 16 * sf, 22 * sf);
+  pop();
+  fill(fg[0], fg[1], fg[2]);
+  text("San Jose, California, USA", (padX + 32) * sf, ty * sf, (colW - 32) * sf);
+  ty += M_LABEL_LEAD + 24;
+
+  // ── Socials row ──
+  const icon = 56;
+  const gap = 20;
+  let sx = padX;
+  mSocialRects.li = { x: sx, y: ty, w: icon, h: icon };
+  if (LinkdIn && LinkdIn.width) image(LinkdIn, sx * sf, ty * sf, icon * sf, icon * sf);
+  sx += icon + gap;
+  mSocialRects.gh = { x: sx, y: ty, w: icon, h: icon };
+  if (GitHb && GitHb.width) image(GitHb, sx * sf, ty * sf, icon * sf, icon * sf);
+  sx += icon + gap;
+  mSocialRects.ig = { x: sx, y: ty, w: icon, h: icon };
+  if (Insta && Insta.width) image(Insta, sx * sf, ty * sf, icon * sf, icon * sf);
+  ty += icon + 24;
+
+  // ── Resume button (lime, full width-ish) ──
+  const btnW = colW, btnH = 64;
+  mResumeRect = { x: padX, y: ty, w: btnW, h: btnH };
+  push();
+  noStroke();
+  fill(234, 255, 151);
+  rect(padX * sf, ty * sf, btnW * sf, btnH * sf, 14 * sf);
+  if (DwnldB && DwnldB.width) image(DwnldB, (padX + 14) * sf, (ty + 7) * sf, 50 * sf, 50 * sf);
+  textFont(font);
+  textSize(34 * sf);
+  textAlign(LEFT, CENTER);
+  fill(15, 15, 16);
+  text("Resume", (padX + 76) * sf, (ty + btnH / 2) * sf);
+  pop();
+  textAlign(LEFT, TOP);
+  ty += btnH + 30;
+
+  // Resize the canvas to fit the true content height (fonts are ready now).
+  const needH = Math.ceil(ty * sf);
+  if (Math.abs(height - needH) > 2) resizeCanvas(width, needH);
+}
+
+// Flow body paragraphs as one stream. Each line uses `narrowW` while its top is
+// above `wrapBottom` (beside the illustration), else `fullW`. Returns bottom y.
+// All units are design-space; drawing multiplies by sf.
+function mFlowBody(paras, x, startY, narrowW, fullW, wrapBottom, sf) {
+  push();
+  textFont(fontB);
+  textSize(M_BODY_SIZE);           // design-space size for width measurement
+  let y = startY;
+  const lead = M_BODY_LEAD;
+  for (let p = 0; p < paras.length; p++) {
+    const words = String(paras[p]).split(" ");
+    let cur = "";
+    for (const w of words) {
+      const avail = (y < wrapBottom) ? narrowW : fullW;
+      const t = cur ? cur + " " + w : w;
+      if (textWidth(t) > avail && cur) {
+        // commit current line
+        drawBodyLine(cur, x, y, sf);
+        y += lead;
+        cur = w;
+      } else {
+        cur = t;
+      }
+    }
+    if (cur) { drawBodyLine(cur, x, y, sf); y += lead; }
+    y += lead; // paragraph gap
+  }
+  pop();
+  return y;
+}
+
+function drawBodyLine(str, x, y, sf) {
+  push();
+  textFont(fontB);
+  textSize(M_BODY_SIZE * sf);
+  textLeading(M_BODY_LEAD * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend), 230);
+  textAlign(LEFT, TOP);
+  text(str, x * sf, y * sf);
+  pop();
+}
+
+function mWrapLines(str, maxW, size, fnt) {
+  push(); textFont(fnt); textSize(size);
+  let total = 0;
+  for (const para of String(str).split("\n")) {
+    if (para === "") { total += 1; continue; }
+    const words = para.split(" ");
+    let lines = 1, cur = "";
+    for (const w of words) {
+      const t = cur ? cur + " " + w : w;
+      if (textWidth(t) > maxW && cur) { lines++; cur = w; } else cur = t;
+    }
+    total += lines;
+  }
+  pop();
+  return total;
+}
+
 function drawCustomCursor(label) {
   push();
   const cursorSize = label ? 70 * scaleFactor : 60 * scaleFactor;
@@ -445,7 +676,26 @@ function drawGalaxy() {
   }
 }
 
+function inRect(r) {
+  return r && mouseX >= r.x * scaleFactor && mouseX <= (r.x + r.w) * scaleFactor &&
+              mouseY >= r.y * scaleFactor && mouseY <= (r.y + r.h) * scaleFactor;
+}
+
 function mousePressed() {
+  // ── Mobile tap targets (reflowed layout) ──
+  if (isMobile) {
+    if (inRect(mResumeRect)) {
+      const link = document.createElement('a');
+      link.href = 'Aashi_Jain_Resume.pdf';
+      link.download = 'Aashi_Jain_Resume.pdf';
+      link.click();
+      return;
+    }
+    if (inRect(mSocialRects.li)) { window.open('https://www.linkedin.com/in/aashi-jain29/', '_blank'); return; }
+    if (inRect(mSocialRects.gh)) { window.open('https://ajdesignb.github.io/AJ-Github/', '_blank'); return; }
+    if (inRect(mSocialRects.ig)) { window.open('https://www.instagram.com/aashij__', '_blank'); return; }
+    return;
+  }
 
    // Check if clicking on Resume Download GIF
   if (mouseX >= 1325 * scaleFactor && 

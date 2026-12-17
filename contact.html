@@ -6,6 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="contact-style.css?v=clock1" />
     <link rel="stylesheet" href="theme.css?v=2" />
+    <style>
+      /* Mobile: the sketch draws its own header-clearance band inside the canvas,
+         so drop the fixed-header top margin + section padding to avoid a double gap. */
+      @media (max-width: 767px) {
+        .canvas-section { margin-top: 0 !important; padding: 0 !important; }
+        .canvas-frame { width: 100%; }
+      }
+    </style>
   </head>
   <body data-theme="dark">
     <!-- Top bar -->
@@ -76,6 +84,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
     <!-- contact sketch -->
     <script src="theme.js?v=1"></script>
-    <script src="contact-sketch.js?v=5"></script>
+    <script src="contact-sketch.js?v=6"></script>
   </body>
 </html>
