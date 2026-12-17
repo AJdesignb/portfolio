@@ -114,7 +114,7 @@ function setup() {
     scrollTimeout = setTimeout(() => { scrollDirection = ""; }, 800);
   });
 
-  noCursor(); // hide the real cursor — we draw a custom one
+  if (!isMobile) noCursor(); // custom cursor on desktop only
 }
 
 // Create/size an invisible spacer so the page scrolls the full content height.
@@ -132,20 +132,37 @@ function setSpacerHeight() {
   }
   // Small buffer accounts for the top padding we push the content down by
   // (header height + gaps) so the last image stays fully reachable.
-  const topBuffer = 70;
-  spacer.style.height = (CONTENT_HEIGHT * scaleFactor + topBuffer) + "px";
+  const topBuffer = isMobile ? 10 : 70;
+  const contentH = isMobile ? mobileHeight() : CONTENT_HEIGHT;
+  spacer.style.height = (contentH * scaleFactor + topBuffer) + "px";
+}
+
+// ── Mobile layout (phones < 768px): full-bleed, stacked. ─────────────────────
+const MOBILE_BP = 768;
+let isMobile = false;
+const MW = 430;
+const M_PADX = 22;
+const M_IMG_GAP = 10;
+let mHeroH = 400;
+const DD_AR = 1.415;
+const DD_COUNT = 7;   // cover C + A,B,D,E,F,G = 7 images
+
+function mobileHeight() {
+  const imgH = MW / DD_AR;
+  return mHeroH + DD_COUNT * (imgH + M_IMG_GAP) + 4;
 }
 
 function calculateCanvasSize() {
+  isMobile = windowWidth < MOBILE_BP;
+  if (isMobile) {
+    scaleFactor = windowWidth / MW;
+    canvasWidth = windowWidth;
+    canvasHeight = mobileHeight() * scaleFactor;
+    return;
+  }
   const baseWidth = 1600; // the content's design width
-
-  // Scale the 1600px design space to fit the viewport width, but never scale
-  // UP past 1:1 — so on wide monitors the content caps at 1600px wide and sits
-  // centered with margins (the "framed" look). A small side padding keeps it
-  // off the very edges.
   const sidePadding = 48;
   scaleFactor = Math.min(1, (windowWidth - sidePadding * 2) / baseWidth);
-
   canvasWidth = baseWidth * scaleFactor;
   canvasHeight = CONTENT_HEIGHT * scaleFactor;
 }
@@ -168,10 +185,87 @@ function windowResized() {
 
 // ─── DRAW ────────────────────────────────────────────────────────────────────
 
+// ─── MOBILE DRAW ─────────────────────────────────────────────────────────────
+function drawMobile() {
+  const sf = scaleFactor;
+  const padX = M_PADX;
+  const fg = themeColor("text");
+  const scrollY = window.scrollY || 0;
+  const colW = MW - padX * 2;
+
+  const headerEl = document.querySelector(".site-header");
+  const headerPx = headerEl ? headerEl.getBoundingClientRect().height : 90;
+
+  push();
+  translate(0, -scrollY);
+  drawGalaxy(width, mHeroH * sf);
+  drawClouds(themeBlend);
+  pop();
+
+  push();
+  translate(0, -scrollY);
+  textAlign(LEFT, TOP);
+  let ty = (headerPx / sf) + 24;
+
+  textFont(font);
+  textSize(40 * sf); textLeading(44 * sf);
+  fill(fg[0], fg[1], fg[2]);
+  text("DAREDEVIL BREWING CO.", padX * sf, ty * sf, colW * sf);
+  ty += mWrapLines("DAREDEVIL BREWING CO.", colW * sf, 40 * sf, font) * 44 + 14;
+
+  textFont(fontB); textSize(20 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 220); }
+  text("Branding Exploration", padX * sf, ty * sf, colW * sf);
+  ty += 36;
+
+  textSize(14 * sf); textLeading(20 * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend));
+  text("Logo Design · Branding · Concept Design\n1 Week · Bangalore, India", padX * sf, ty * sf, colW * sf, 60 * sf);
+  ty += 52;
+
+  textFont(fontB); textSize(15 * sf); textLeading(22 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 230); }
+  const body = "A creative exploration of beer branding through bold visual identity and packaging design. This project reimagines the Daredevil brand with a focus on striking aesthetics and a memorable consumer experience.";
+  text(body, padX * sf, ty * sf, colW * sf, 400 * sf);
+  ty += mWrapLines(body, colW * sf, 15 * sf, fontB) * 22 + 24;
+
+  mHeroH = ty;
+
+  // Stacked full-bleed images: cover C first, then A, B, D, E, F, G.
+  const imgs = [DDimgC, DDimgA, DDimgB, DDimgD, DDimgE, DDimgF, DDimgG];
+  const imgH = MW / DD_AR;
+  for (const im of imgs) {
+    if (im) {
+      const top = ty * sf - scrollY, vh = window.innerHeight || height;
+      if (!(top + imgH * sf < -300 || top > vh + 300)) image(im, 0, ty * sf, width, imgH * sf);
+    }
+    ty += imgH + M_IMG_GAP;
+  }
+  pop();
+}
+
+function mWrapLines(str, maxW, size, fnt) {
+  push(); textFont(fnt); textSize(size);
+  let total = 0;
+  for (const para of String(str).split("\n")) {
+    if (para === "") { total += 1; continue; }
+    const words = para.split(" ");
+    let lines = 1, cur = "";
+    for (const w of words) {
+      const t = cur ? cur + " " + w : w;
+      if (textWidth(t) > maxW && cur) { lines++; cur = w; } else cur = t;
+    }
+    total += lines;
+  }
+  pop();
+  return total;
+}
+
 function draw() {
   updateThemeBlend();
-  // Cream page background on the sides (matches the rest of the site).
   background(...themeColor("bg"));
+
+  if (isMobile) { drawMobile(); return; }
 
   // The centered content frame: 1600px-wide design column.
   const contentW = 1600 * scaleFactor;
