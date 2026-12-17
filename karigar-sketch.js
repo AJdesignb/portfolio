@@ -30,6 +30,15 @@ const SLIDE_H = 900;             // 16:9 (slides are 1600×900)
 const SLIDE_GAP = 40;            // vertical gap between slides
 const CONTENT_TOP = 560;         // where the first slide starts (below title block)
 
+// ── Mobile layout (phones < 768px): full-bleed, stacked, bigger. ─────────────
+const MOBILE_BP = 768;
+let isMobile = false;
+const MW = 430;                  // mobile design-space width
+const M_PADX = 22;               // hero side padding (slides are full-bleed)
+const M_HERO_TOP = 150;          // hero text start (design px) — clears the fixed header
+const M_SLIDE_GAP = 10;          // small gap between full-bleed slides
+let mHeroH = 560;                // hero block height (computed in draw)
+
 // The live game (separate GitHub repo).
 const PLAY_URL = "https://ajdesignb.github.io/AJ-Github/Kaarigar/";
 // The case-study / research paper (PDF in the project root; spaces URL-encoded).
@@ -134,7 +143,34 @@ function setup() {
     scrollTimeout = setTimeout(() => { scrollDirection = ""; }, 800);
   });
 
-  noCursor();
+  if (!isMobile) noCursor();
+
+  // Mobile tap-vs-scroll: only open a button if the finger barely moved.
+  let tX = 0, tY = 0, tScroll = 0, tMoved = false;
+  window.addEventListener("touchstart", (e) => {
+    if (!isMobile || !e.touches[0]) return;
+    tX = e.touches[0].clientX; tY = e.touches[0].clientY;
+    tScroll = window.scrollY || 0; tMoved = false;
+  }, { passive: true });
+  window.addEventListener("touchmove", (e) => {
+    if (!isMobile || !e.touches[0]) return;
+    if (Math.abs(e.touches[0].clientX - tX) > 8 || Math.abs(e.touches[0].clientY - tY) > 8) tMoved = true;
+  }, { passive: true });
+  window.addEventListener("touchend", (e) => {
+    if (!isMobile) return;
+    if (tMoved || Math.abs((window.scrollY || 0) - tScroll) > 4) return;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    const cnv = (typeof drawingContext !== "undefined") ? drawingContext.canvas : null;
+    if (!cnv) return;
+    const r = cnv.getBoundingClientRect();
+    const px = (t.clientX - r.left) * (width / r.width);
+    const py = (t.clientY - r.top) * (height / r.height);
+    if (px >= mPlayArea.x && px <= mPlayArea.x + mPlayArea.w &&
+        py >= mPlayArea.y && py <= mPlayArea.y + mPlayArea.h) { window.open(PLAY_URL, "_blank", "noopener"); return; }
+    if (px >= mPaperArea.x && px <= mPaperArea.x + mPaperArea.w &&
+        py >= mPaperArea.y && py <= mPaperArea.y + mPaperArea.h) { window.open(PAPER_URL, "_blank", "noopener"); return; }
+  }, { passive: true });
 }
 
 function setSpacerHeight() {
@@ -150,15 +186,30 @@ function setSpacerHeight() {
     document.body.insertBefore(spacer, document.querySelector(".footer"));
   }
   const topBuffer = 70;
-  spacer.style.height = (CONTENT_HEIGHT * scaleFactor + topBuffer) + "px";
+  const contentH = isMobile ? mobileHeight() : CONTENT_HEIGHT;
+  spacer.style.height = (contentH * scaleFactor + topBuffer) + "px";
 }
 
 function calculateCanvasSize() {
+  isMobile = windowWidth < MOBILE_BP;
+  if (isMobile) {
+    // Full-bleed: design width = phone width, no side padding.
+    scaleFactor = windowWidth / MW;
+    canvasWidth = windowWidth;
+    canvasHeight = mobileHeight() * scaleFactor;
+    return;
+  }
   const baseWidth = 1600;
   const sidePadding = 48;
   scaleFactor = Math.min(1, (windowWidth - sidePadding * 2) / baseWidth);
   canvasWidth = baseWidth * scaleFactor;
   canvasHeight = CONTENT_HEIGHT * scaleFactor;
+}
+
+// Total mobile content height (design px): hero + slides (full-bleed 16:9) + gaps.
+function mobileHeight() {
+  const slideH = MW * (SLIDE_H / SLIDE_W);   // 16:9 at full width
+  return mHeroH + NUM_SLIDES * slideH + (NUM_SLIDES - 1) * M_SLIDE_GAP + 60;
 }
 
 function windowResized() {
@@ -177,11 +228,131 @@ function windowResized() {
   }
 }
 
+// ─── MOBILE DRAW ─────────────────────────────────────────────────────────────
+let mPlayArea = { x: 0, y: 0, w: 0, h: 0 };
+let mPaperArea = { x: 0, y: 0, w: 0, h: 0 };
+
+function drawMobile() {
+  const sf = scaleFactor;
+  const padX = M_PADX;
+  const fg = themeColor("text");
+  const scrollY = window.scrollY || 0;
+
+  // Start the hero below the fixed header (measure its real height so it works
+  // even when the header wraps on narrow phones). In design-space px.
+  const headerEl = document.querySelector(".site-header");
+  const headerPx = headerEl ? headerEl.getBoundingClientRect().height : 90;
+  const heroTop = (headerPx / sf) + 24;   // header height (design px) + gap
+
+  // Galaxy + clouds behind the hero (scroll with the page so they sit up top).
+  push();
+  translate(0, -scrollY);
+  drawGalaxy(width, mHeroH * sf);
+  drawClouds(themeBlend);
+  pop();
+
+  // ── Hero (scrolled) ──
+  push();
+  translate(0, -scrollY);
+
+  let ty = heroTop;
+  textAlign(LEFT, TOP);
+
+  // Title
+  textFont(font);
+  textSize(58 * sf);
+  fill(fg[0], fg[1], fg[2]);
+  text("KARIGAR", padX * sf, ty * sf);
+  ty += 70;
+
+  // Subtitle
+  textFont(fontB);
+  textSize(20 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 220); }
+  text("A pass-and-play card game about the Crafts of India", padX * sf, ty * sf, (MW - padX * 2) * sf);
+  ty += 56;
+
+  // Keyword + thesis lines (lime in dark → near-black in light)
+  textSize(14 * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend));
+  text("Game Design · Interactive Art · Cultural Heritage · Prototyping", padX * sf, ty * sf, (MW - padX * 2) * sf);
+  ty += 22;
+  text("MA Thesis — Interaction Design & Interactive Art, Cal State East Bay", padX * sf, ty * sf, (MW - padX * 2) * sf);
+  ty += 40;
+
+  // Tagline
+  textFont(fontB);
+  textSize(17 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 230); }
+  text("\u201CWhat the hands remember, the world must not forget.\u201D", padX * sf, ty * sf, (MW - padX * 2) * sf);
+  ty += 54;
+
+  // ── Buttons: full-width, stacked, big tap targets ──
+  const bx = padX;
+  const bw = MW - padX * 2;
+  const bh = 52;
+  // Play button (maroon)
+  const playTop = ty;
+  push();
+  noStroke();
+  fill(128, 30, 43);
+  rect(bx * sf, playTop * sf, bw * sf, bh * sf, 12 * sf);
+  // triangle
+  fill(248, 244, 236);
+  const tcx = (bx + 26) * sf, tcy = (playTop + bh / 2) * sf, tr = 9 * sf;
+  triangle(tcx - tr * 0.7, tcy - tr, tcx - tr * 0.7, tcy + tr, tcx + tr, tcy);
+  textFont(fontB); textSize(19 * sf); textAlign(LEFT, CENTER);
+  fill(248, 244, 236);
+  text("Play the game", (bx + 48) * sf, tcy - 3 * sf);
+  pop();
+  ty += bh + 12;
+
+  // Read-paper button (outlined)
+  const paperTop = ty;
+  push();
+  noFill();
+  stroke(fg[0], fg[1], fg[2], 220);
+  strokeWeight(1.5 * sf);
+  rect(bx * sf, paperTop * sf, bw * sf, bh * sf, 12 * sf);
+  // magnifier
+  const mcx = (bx + 26) * sf, mcy = (paperTop + bh / 2) * sf, lr = 8 * sf;
+  circle(mcx, mcy, lr * 2);
+  line(mcx + lr * 0.7, mcy + lr * 0.7, mcx + lr * 0.7 + 7 * sf, mcy + lr * 0.7 + 7 * sf);
+  noStroke();
+  fill(fg[0], fg[1], fg[2], 230);
+  textFont(fontB); textSize(17 * sf); textAlign(LEFT, CENTER);
+  text("Read my research paper", (bx + 48) * sf, mcy - 3 * sf);
+  pop();
+  ty += bh;
+
+  // Screen-space hit areas for taps.
+  mPlayArea  = { x: bx * sf, y: playTop * sf - scrollY, w: bw * sf, h: bh * sf };
+  mPaperArea = { x: bx * sf, y: paperTop * sf - scrollY, w: bw * sf, h: bh * sf };
+
+  pop(); // end hero
+
+  // Recompute hero height so the slides start just below it.
+  mHeroH = ty + 24;
+
+  // ── Slides: FULL-BLEED, stacked, small gap ──
+  const slideH = MW * (SLIDE_H / SLIDE_W);
+  push();
+  translate(0, -scrollY);
+  let sy = mHeroH;
+  for (let i = 0; i < slides.length; i++) {
+    drawCull(slides[i], 0, sy * sf, width, slideH * sf);
+    sy += slideH + M_SLIDE_GAP;
+  }
+  pop();
+}
+
 // ─── DRAW ────────────────────────────────────────────────────────────────────
 
 function draw() {
   updateThemeBlend();
   background(...themeColor("bg"));
+
+  if (isMobile) { drawMobile(); return; }
 
   const contentW = 1600 * scaleFactor;
   const offsetX = Math.max(0, (width - contentW) / 2);
@@ -361,6 +532,7 @@ function draw() {
 }
 
 function mousePressed() {
+  if (isMobile) return; // mobile taps handled by touchend listener
   if (mouseX >= playBtnArea.x && mouseX <= playBtnArea.x + playBtnArea.w &&
       mouseY >= playBtnArea.y && mouseY <= playBtnArea.y + playBtnArea.h) {
     window.open(PLAY_URL, "_blank", "noopener");
