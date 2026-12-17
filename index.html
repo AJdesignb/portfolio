@@ -110,6 +110,43 @@
         body, .site-header, .footer, .nav-link, .theme-toggle { transition: none; }
       }
 
+      /* ── Mobile header/footer fixes (phones) ── */
+      @media (max-width: 768px) {
+        /* Let the header wrap instead of overflowing; keep items tidy. */
+        .site-header {
+          flex-wrap: wrap;
+          gap: 8px 10px;
+          align-items: center;
+          padding: 10px 12px;
+        }
+        .clock-widget { font-size: 12px; gap: 5px; }
+        .clock-city { display: none; }          /* hide city text; too wide on phones */
+        .header-right {
+          gap: 10px;
+          flex-wrap: wrap;
+          justify-content: flex-end;
+          row-gap: 6px;
+        }
+        .nav-link { font-size: 13px; padding: 6px 10px; }
+        .theme-toggle { width: 34px; height: 34px; margin-left: 6px; }
+
+        /* Footer: stack the ledger row cleanly, smaller type. */
+        .footer-b { padding: 36px 16px; gap: 12px; }
+        .footer-b-tag { font-size: 22px; }
+        .footer-b-row {
+          flex-direction: column;
+          gap: 10px;
+          font-size: 13px;
+        }
+        .footer-b-sep { display: none; }         /* drop the "—" separators when stacked */
+        .footer-b-links { gap: 10px; }
+        .footer-b-legal { font-size: 11px; text-align: center; padding: 0 12px; }
+
+        /* Canvas fills the width edge-to-edge on phones. */
+        .canvas-section { padding: 0; }
+        canvas.p5Canvas, canvas { border-radius: 0 !important; box-shadow: none !important; }
+      }
+
       /* ── Accessible project links ──
          Screen-reader / keyboard only. Kept visually hidden at ALL times (even
          on focus): the visual focus indicator is the canvas glow that appears
@@ -220,7 +257,7 @@
     <!-- p5 library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
     <!-- your sketch -->
-    <script src="sketch.js?v=138"></script>
+    <script src="sketch.js?v=139"></script>
 
     <!-- Connect the accessible project links to the canvas: focusing a link
          highlights that project (hover state) and scrolls it into view. -->

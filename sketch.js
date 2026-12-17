@@ -163,6 +163,8 @@ let HWimg;
 let KRimg;
 
 let bgimg;
+let wbTopRight;   // mobile hero wave — top-right
+let wbBottom;     // mobile hero wave — full-width below the text
 let Starimg;
 let emailB;
 let LinkdIn;
@@ -267,11 +269,19 @@ function preload() {
 
   // Karigar tile image (landscape card art)
   KRimg = loadImage("karigar-img/karigar-card.png", () => {}, () => {});
+
+  // Mobile hero wave art (two pieces).
+  wbTopRight = loadImage("wb-topright.png", () => {}, () => {});
+  wbBottom   = loadImage("wb-bottom.png", () => {}, () => {});
 }
 
 function setup() {
   calculateCanvasSize();
-  
+
+  // On mobile, cap pixel density at 2 (instead of the phone's native 3×): keeps
+  // text crisp while roughly halving the pixel work vs. full retina.
+  if (isMobile) pixelDensity(2);
+
   const cnv = createCanvas(canvasWidth, canvasHeight);
   const frame = document.querySelector(".canvas-frame");
   if (frame) cnv.parent(frame);
@@ -280,7 +290,9 @@ function setup() {
   setupClouds();
   setupSkillWords();
 
-  for (let i = 0; i < STAR_COUNT; i++) {
+  // Fewer stars on mobile to keep the frame rate smooth (600 → ~160).
+  const starN = isMobile ? 160 : STAR_COUNT;
+  for (let i = 0; i < starN; i++) {
     stars.push({
       x: random(width),
       y: random(height),
@@ -299,18 +311,77 @@ function setup() {
     scrollTimeout = setTimeout(() => { scrollDirection = ""; }, 800);
   });
 
-  noCursor(); // hide the real cursor — we draw a custom one
+  if (!isMobile) noCursor(); // desktop draws a custom cursor; keep it on mobile
+
+  // ── Mobile tap vs. scroll detection ──
+  // A touch only counts as a tap (→ open project) if the finger barely moved
+  // and the page didn't scroll between touchstart and touchend.
+  let tStartX = 0, tStartY = 0, tStartScroll = 0, tMoved = false;
+  window.addEventListener("touchstart", (e) => {
+    if (!isMobile || !e.touches[0]) return;
+    tStartX = e.touches[0].clientX;
+    tStartY = e.touches[0].clientY;
+    tStartScroll = window.scrollY || 0;
+    tMoved = false;
+  }, { passive: true });
+  window.addEventListener("touchmove", (e) => {
+    if (!isMobile || !e.touches[0]) return;
+    const dx = Math.abs(e.touches[0].clientX - tStartX);
+    const dy = Math.abs(e.touches[0].clientY - tStartY);
+    if (dx > 8 || dy > 8) tMoved = true;       // moved too much → it's a scroll/drag
+  }, { passive: true });
+  window.addEventListener("touchend", (e) => {
+    if (!isMobile) return;
+    const scrolled = Math.abs((window.scrollY || 0) - tStartScroll) > 4;
+    if (tMoved || scrolled) return;            // was a scroll, not a tap
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    const cnv = (typeof drawingContext !== "undefined") ? drawingContext.canvas : null;
+    if (!cnv) return;
+    const r = cnv.getBoundingClientRect();
+    // Map the touch to p5 DRAWING space (width/height), NOT the retina pixel
+    // buffer (cnv.width/height include pixelDensity, which would be 2-3× off).
+    const scaleX = width / r.width;
+    const scaleY = height / r.height;
+    const cxp = (t.clientX - r.left) * scaleX;
+    const cyp = (t.clientY - r.top) * scaleY;
+    for (const a of mobileCardAreas) {
+      if (cxp >= a.x && cxp <= a.x + a.w && cyp >= a.y && cyp <= a.y + a.h) {
+        window.location.href = a.link; return;
+      }
+    }
+  }, { passive: true });
 }
 
+// Mobile layout kicks in below this viewport width (phones).
+const MOBILE_BP = 768;
+let isMobile = false;
+// Mobile design-space width (logical px); the canvas scales this to the device.
+const MOBILE_BASE_W = 430;
+let mobileContentH = 0;   // computed in calculateCanvasSize() for mobile
+
 function calculateCanvasSize() {
+  isMobile = windowWidth < MOBILE_BP;
+
+  if (isMobile) {
+    // ── MOBILE: design space ≈ phone width, content reflows & stacks. ──
+    const baseWidth = MOBILE_BASE_W;
+    // Fit the design width to the viewport (minus small side padding).
+    const sidePad = 0;
+    scaleFactor = (windowWidth - sidePad) / baseWidth;
+    // Content height is computed from the stacked layout (set after we know it).
+    mobileContentH = mobileLayoutHeight();   // in design px
+    canvasWidth = baseWidth * scaleFactor;
+    canvasHeight = mobileContentH * scaleFactor;
+    SKILL_TEXT_SIZE = 30 * scaleFactor;
+    return;
+  }
+
+  // ── DESKTOP / TABLET: original fixed-aspect scaling. ──
   const baseWidth = 1600;
   const baseHeight = 4500;  // fits the stacked project bars + bottom illustration
-  
-  if (windowWidth < 768) {
-    scaleFactor = 0.4;
-    canvasWidth = baseWidth * scaleFactor;
-    canvasHeight = baseHeight * scaleFactor;
-  } else if (windowWidth < 1024) {
+
+  if (windowWidth < 1024) {
     scaleFactor = 0.6;
     canvasWidth = baseWidth * scaleFactor;
     canvasHeight = baseHeight * scaleFactor;
@@ -323,7 +394,7 @@ function calculateCanvasSize() {
     canvasWidth = baseWidth;
     canvasHeight = baseHeight;
   }
-  
+
   SKILL_TEXT_SIZE = 64 * scaleFactor;
 }
 
@@ -375,9 +446,266 @@ function setupSkillWords() {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// MOBILE LAYOUT (phones < 768px). Everything reflows into a single column:
+// hero → skill strip → "Selected Works" → stacked project cards (image on top,
+// title + by-line + pills below). No hover needed; tapping a card opens it.
+// ─────────────────────────────────────────────────────────────────────────────
+let mobileCardAreas = [];   // screen-space tap targets {link, x, y, w, h}
+let mStripOffset = 0;       // mobile skill-strip scroll position
+
+function drawMobile() {
+  const sf = scaleFactor;
+  const W = MOBILE_BASE_W;                 // design width
+  const padX = M_PADX;
+  const fg = themeColor("text");
+  const lineCol = themeColor("star");
+
+  // Stars behind the hero (fade out in light mode, like desktop).
+  drawGalaxy();
+  drawClouds(themeBlend);
+
+  // ── Hero ──
+  // (1) Top-right wave art, flush to the TOP edge (touching the header) and
+  //     the right edge. Bigger.
+  if (wbTopRight && wbTopRight.width) {
+    const trW = 390 * sf;
+    const trH = trW * (wbTopRight.height / wbTopRight.width);
+    image(wbTopRight, width - trW, 0, trW, trH);
+  }
+
+  // (2) Title + intro.
+  push();
+  textFont(font);
+  fill(fg[0], fg[1], fg[2]);
+  textAlign(LEFT, TOP);
+  textSize(46 * sf);
+  text("ARTIST &", padX * sf, M_HERO_TOP * sf);
+  text("DESIGNER", padX * sf, (M_HERO_TOP + 48) * sf);
+  text("STORYTELLER", padX * sf, (M_HERO_TOP + 96) * sf);
+
+  textFont(fontB);
+  textSize(17 * sf);
+  fill(fg[0], fg[1], fg[2], 230);
+  const introY = (M_HERO_TOP + 160) * sf;
+  text("Like what you see?", padX * sf, introY);
+  text("Let's turn ideas into reality.", padX * sf, introY + 22 * sf);
+  text("Whether you're here to explore", padX * sf, introY + 52 * sf);
+  text("or collaborate, let's get in touch!", padX * sf, introY + 74 * sf);
+  pop();
+
+  // (3) Full-width wave art below the text, above the strip.
+  if (wbBottom && wbBottom.width) {
+    const bW = width;                          // full width, edge to edge
+    const bH = bW * (wbBottom.height / wbBottom.width);
+    const bY = (M_HERO_TOP + M_HERO_H - 10) * sf - bH;  // sits just above the strip
+    image(wbBottom, 0, bY, bW, bH);
+  }
+
+  // ── Skill strip (self-contained, measured at the actual mobile text size
+  //    so it scrolls smoothly and wraps seamlessly) ──
+  const stripY = (M_HERO_TOP + M_HERO_H - 10) * sf;
+  const stripH = M_STRIP_H * sf;
+  push();
+  fill(255);
+  stroke(15);
+  strokeWeight(1.5 * sf);
+  rect(0, stripY, width, stripH);
+  noStroke();
+
+  const mStripSize = 26 * sf;
+  textFont(font);
+  textSize(mStripSize);
+  textAlign(LEFT, CENTER);
+  // Build the repeating phrase + measure once per frame at current size.
+  const phrase = "DESIGN \u00B7 UX / UI \u00B7 INTERACTION DESIGN \u00B7 DESIGN SYSTEMS \u00B7 PROTOTYPING \u00B7 BRANDING \u00B7 ILLUSTRATION \u00B7 ";
+  const phraseW = textWidth(phrase);
+  mStripOffset -= 1.1;                          // clean px/frame (not scale-tied)
+  if (mStripOffset <= -phraseW) mStripOffset += phraseW;
+  fill(15);
+  const cy2 = Math.round(stripY + stripH / 2);  // whole-pixel baseline
+  // Draw enough copies to cover the width; round x to avoid sub-pixel shimmer.
+  let sx = mStripOffset;
+  while (sx < width) {
+    text(phrase, Math.round(sx), cy2);
+    sx += phraseW;
+  }
+  pop();
+
+  // ── "Selected Works" label + divider line ──
+  push();
+  textFont(fontB);
+  textAlign(LEFT, BASELINE);
+  textSize(20 * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend), 200);
+  const labelY = (mobileCardsTop() - 28) * sf;
+  text("Selected Works", padX * sf, labelY);
+  // Divider line under the label (full-width content inset).
+  const lc = themeColor("star");
+  stroke(lc[0], lc[1], lc[2], 150);
+  strokeWeight(1.2 * sf);
+  line(padX * sf, (mobileCardsTop() - 12) * sf, width - padX * sf, (mobileCardsTop() - 12) * sf);
+  pop();
+
+  // ── Project cards (image on top, text below) ──
+  mobileCardAreas = [];
+  const projects = projectList();
+  let cardTop = mobileCardsTop();
+  for (const p of projects) {
+    drawMobileCard(p, cardTop);
+    cardTop += M_CARD_H + M_CARD_GAP;
+  }
+
+  // Custom cursor is pointless on touch; draw nothing here.
+}
+
+// Count how many lines a string wraps to within maxW, mirroring p5's word-wrap.
+// Must be called with the intended font/size already set (uses textWidth).
+function wrappedLineCount(str, maxW) {
+  const words = String(str).split(" ");
+  let lines = 1, cur = "";
+  for (const w of words) {
+    const test = cur ? cur + " " + w : w;
+    if (textWidth(test) > maxW && cur) { lines++; cur = w; }
+    else { cur = test; }
+  }
+  return lines;
+}
+
+function drawMobileCard(p, topDesign) {
+  const sf = scaleFactor;
+  const W = MOBILE_BASE_W;
+  const padX = M_PADX;
+  const x0 = padX * sf;
+  const cardW = (W - padX * 2) * sf;
+  const topY = topDesign * sf;
+  const fg = themeColor("text");
+  const lineCol = themeColor("star");
+  const tint = p.tint || [234, 255, 151];
+
+  // Tap target = whole card.
+  mobileCardAreas.push({ link: p.link, x: 0, y: topY, w: width, h: (M_CARD_H) * sf });
+
+  // Image. Two modes per project:
+  //   mCover = true  → EDGE-TO-EDGE (fill full width, crop top/bottom, clipped).
+  //   otherwise      → CONTAIN (whole image shown, never cropped, may overlap
+  //                    the lines). mScale/mOffY tune size & vertical nudge.
+  const imgH = M_CARD_IMG_H * sf;
+  if (p.img && p.img.width) {
+    const iAspect = p.img.width / p.img.height;
+    const mScale = p.mScale || 1;
+    const mOffY = (p.mOffY || 0) * sf;
+
+    if (p.mCover) {
+      // Cover: fill full canvas width × band height, crop overflow, clip to band.
+      // mTopInset (design px) starts the band below the top line so the image
+      // sits under it instead of overlapping.
+      const topInset = (p.mTopInset || 0) * sf;
+      const bandTop = topY + topInset;
+      const bandH = imgH - topInset;
+      let iw = width, ih = iw / iAspect;
+      if (ih < bandH) { ih = bandH; iw = ih * iAspect; }
+      const ix = (width - iw) / 2;
+      const iy = bandTop + (bandH - ih) / 2 + mOffY;
+      push();
+      drawingContext.save();
+      drawingContext.beginPath();
+      drawingContext.rect(0, bandTop, width, bandH);  // clip starts below the line
+      drawingContext.clip();
+      imageMode(CORNER);
+      image(p.img, ix, iy, iw, ih);
+      drawingContext.restore();
+      pop();
+    } else {
+      // Contain: whole image, sized to band height × mScale, never cropped.
+      let ih = imgH * mScale;
+      let iw = ih * iAspect;
+      if (iw > width) { iw = width * mScale; ih = iw / iAspect; }
+      const ix = (width - iw) / 2;
+      const iy = topY + (imgH - ih) / 2 + mOffY;
+      push();
+      imageMode(CORNER);
+      image(p.img, ix, iy, iw, ih);
+      pop();
+    }
+  }
+
+  // ── Text block below the image. Title TOP-aligned; gaps are constant across
+  //    all projects regardless of title/by-line line counts. ──
+  const TITLE_SIZE = 38 * sf;
+  const TITLE_LEAD = 40 * sf;
+  const GAP_TITLE_BYLINE = 6 * sf;    // #1: tighter gap title → by-line
+  const BYLINE_SIZE = 17 * sf;
+  const BYLINE_LEAD = 22 * sf;
+  const GAP_BYLINE_PILLS = 18 * sf;   // #2: constant gap by-line → pills
+
+  let ty = topY + imgH + 24 * sf;
+  // Title (may wrap to 2 lines for long names)
+  push();
+  textFont(font);
+  textAlign(LEFT, TOP);
+  textSize(TITLE_SIZE);
+  textLeading(TITLE_LEAD);
+  fill(fg[0], fg[1], fg[2]);
+  text(p.title, x0, ty, cardW);
+  const titleLines = wrappedLineCount(p.title, cardW);
+  pop();
+
+  // By-line — a tight constant gap below the title's last line.
+  ty += titleLines * TITLE_LEAD + GAP_TITLE_BYLINE;
+  push();
+  textFont(fontB);
+  textAlign(LEFT, TOP);
+  textSize(BYLINE_SIZE);
+  textLeading(BYLINE_LEAD);
+  fill(fg[0], fg[1], fg[2], 210);
+  text(p.byline, x0, ty, cardW, 120 * sf);
+  // Count the ACTUAL wrapped line count (word-wrap, same as p5) so the pills
+  // sit a constant gap below the real last line.
+  const bylineLines = wrappedLineCount(p.byline, cardW);
+  pop();
+
+  // Pills — a constant gap below the by-line's actual last line.
+  ty += bylineLines * BYLINE_LEAD + GAP_BYLINE_PILLS;
+  push();
+  textFont(fontCB);                  // #4: bold pill text (Courier New Bold)
+  const pTextSize = 12 * sf;
+  textSize(pTextSize);
+  const padXp = 9 * sf, padYp = 5 * sf;
+  const pH = pTextSize + padYp * 2;
+  const pGap = 7 * sf;
+  const pc = tint, ptxt = pillTextColor(pc);
+  let px = x0, py = ty;
+  for (const kw of p.keywords) {
+    const pw = textWidth(kw) + padXp * 2;
+    if (px + pw > x0 + cardW) { px = x0; py += pH + pGap; }
+    noStroke();
+    fill(pc[0], pc[1], pc[2]);
+    rect(px, py, pw, pH, pH / 2);
+    fill(ptxt[0], ptxt[1], ptxt[2]);   // #4: full opacity text
+    textAlign(LEFT, CENTER);
+    text(kw, px + padXp, py + pH / 2);
+    px += pw + pGap;
+  }
+  const pillsBottom = py + pH;
+  pop();
+
+  // Divider line — a consistent gap below the pills (not tied to card height),
+  // so the space between pills and line is the same for every project.
+  push();
+  stroke(lineCol[0], lineCol[1], lineCol[2], 120);
+  strokeWeight(1 * sf);
+  const divY = pillsBottom + 26 * sf;
+  line(x0, divY, x0 + cardW, divY);
+  pop();
+}
+
 function draw() {
   updateThemeBlend();
   background(...themeColor("bg"));
+
+  if (isMobile) { drawMobile(); return; }
+
   drawGalaxy();
 
   // Clouds sit BEHIND everything in the hero (text, waves, girl). Drawn right
@@ -1097,6 +1425,29 @@ function drawProjectCard(cfg) {
 const BAR_TOP = 1110;           // design-space y: first divider (under "Selected Works")
 const BAR_H = 250;              // each bar's height (design space)
 const BAR_PADX = 40;            // left/right inset
+
+// ── MOBILE layout metrics (design px in the 430-wide mobile space) ──
+const M_PADX = 22;              // side padding
+const M_HERO_TOP = 70;          // hero text start
+const M_HERO_H = 440;           // hero: title + intro + top-right art + bottom art
+const M_STRIP_H = 54;           // skill strip height
+const M_SECTION_LABEL_H = 70;   // "Selected Works" label block
+const M_CARD_IMG_H = 240;       // project image height
+const M_CARD_TEXT_H = 190;      // title + byline + pills area per card
+const M_CARD_GAP = 28;          // gap between cards
+const M_CARD_H = M_CARD_IMG_H + M_CARD_TEXT_H;  // full card height
+const M_FOOT_PAD = 60;          // bottom breathing room
+
+// Total mobile content height (design px) for the canvas/spacer.
+function mobileLayoutHeight() {
+  const n = projectList().length;
+  const cardsTop = M_HERO_TOP + M_HERO_H + M_STRIP_H + M_SECTION_LABEL_H;
+  return cardsTop + n * M_CARD_H + (n - 1) * M_CARD_GAP + M_FOOT_PAD;
+}
+// Design-space y where the first mobile project card starts.
+function mobileCardsTop() {
+  return M_HERO_TOP + M_HERO_H + M_STRIP_H + M_SECTION_LABEL_H;
+}
 let barHover = {};              // eased 0..1 hover per project id
 let barAreas = [];              // screen-space hit areas {id, link, x, y, w, h}
 let focusedProject = null;      // project id highlighted via keyboard focus
@@ -1126,7 +1477,7 @@ window.focusProject = function (id) {
 // The project list, in display order. imgKey references a loaded image global.
 function projectList() {
   return [
-    { id: "karigar",  link: karigarLink,  img: KRimg, tint: [128, 30, 43],
+    { id: "karigar",  link: karigarLink,  img: KRimg, tint: [128, 30, 43], mCover: true,
       title: "KAARIGAR", titleSize: 92,
       byline: "A pass-and-play card game that puts India's fading crafts in your hands",
       keywords: ["Game Design", "Interactive Art", "Storytelling", "Vibe Coding"] },
@@ -1137,35 +1488,41 @@ function projectList() {
       keywords: ["Human-Centered Design", "Spatial Systems", "Research", "UX"] },
     { id: "moments", link: momentsLink, img: MAimg,
       imgScale: 1.25, imgOffsetX: 0, imgOffsetY: -30, imgBleed: true, tint: [245, 201, 78],
+      mScale: 1.0, mOffY: -18,                 // #5 mobile: overlap top, no crop
       title: "MOMENTS APP", titleSize: 92,
       byline: "An AI-first wellness app that reframes idle screen time into moments of mindfulness and resilience.",
       keywords: ["AI-Native", "Product Design", "Preventive Wellness"] },
     { id: "soundaid", link: soundaidLink, img: SAimg,
       imgScale: 1.25, imgOffsetX: 120, imgOffsetY: 0, tint: [245, 201, 78],
+      mScale: 1.15,                            // #6 mobile: bigger
       title: "SOUND AID", titleSize: 92,
       byline: "Sound-based interactions that help people with visual impairments navigate complex spaces with confidence.",
       keywords: ["Accessibility", "Auditory UX", "Prototyping", "User Testing"] },
     { id: "hastashilp", link: projectLink, img: HSimg,
       imgScale: 1.12, imgOffsetX: 0, imgOffsetY: 0, imgBleed: true, tint: [122, 216, 238],
+      mScale: 1.08, mOffY: -2,                 // #7 mobile: smaller, slight top overlap
       title: "HASTASHILP", titleSize: 92,
       byline: "A card game that reconnects young adults with India's 500+ traditional crafts through learning-through-play.",
       keywords: ["Game Design", "Cultural Heritage", "Systems Design", "Illustration"] },
     { id: "hosh", link: hoshLink, img: Hoshimg,
       imgScale: 1.6, imgOffsetX: 0, imgOffsetY: -35, imgBleed: true, tint: [217, 59, 48],
+      mScale: 1.45, mOffY: -34,                // #8 mobile: bigger, nudged up more
       title: "ANGRY GOD'S DILEMMA", titleSize: 92,
       byline: "A reimagining of Tilism-e-Hoshruba that sparks reflection on identity, gender, and self-acceptance today.",
       keywords: ["Visual Storytelling", "Narrative Design", "Illustration", "Poetry"] },
-    { id: "haywards", link: haywardsLink, img: HWimg, tint: [244, 148, 193],
+    { id: "haywards", link: haywardsLink, img: HWimg, tint: [244, 148, 193], mCover: true, mTopInset: 28,
       title: "HAYWARDS", titleSize: 92,
       byline: "A modern-retro rebrand of Haywards 5000 packaging — bringing back the old with a fresh twist, a la The Archies.",
       keywords: ["Branding", "Packaging", "Typography"] },
     { id: "daredevil", link: daredevilLink, img: DDimg,
       imgScale: 1.3, imgOffsetX: 120, imgOffsetY: 0, imgBleed: true, tint: [244, 148, 193],
+      mScale: 1.12,                            // mobile: slightly bigger
       title: "DAREDEVIL BREWING CO.", titleSize: 92,
       byline: "A bold visual identity and packaging system that gives the Daredevil beer brand a striking shelf presence.",
       keywords: ["Branding", "Packaging Design", "Visual Identity", "Logo"] },
     { id: "print", link: printLink, img: PPimg,
       imgScale: 1.32, imgOffsetX: 0, imgOffsetY: 0, imgBleed: true, tint: [224, 102, 59],
+      mScale: 1.0,                             // #9 mobile: contain-fit (no crop)
       title: "PRINT PRODUCTION", titleSize: 92,
       byline: "A research-led book documenting Bangalore's dense print-workshop ecosystem, with real print samples.",
       keywords: ["Print Design", "Research", "Editorial", "Field Study"] },
@@ -1414,13 +1771,14 @@ function drawGalaxy() {
   fill(sc[0], sc[1], sc[2], 255 * starVis);
 
   for (let s of stars) {
-    const twinkle = random(-0.3, 0.3);
+    // Cheaper twinkle on mobile (no per-star random() every frame).
+    const twinkle = isMobile ? 0 : random(-0.3, 0.3);
     const starSize = max(0.5, s.size + twinkle);
     circle(s.x, s.y, starSize);
     s.y += s.speed;
     if (s.y > height) {
       s.y = 0;
-      s.x = random(width);
+      s.x = isMobile ? s.x : random(width);
     }
   }
 }
@@ -1474,6 +1832,10 @@ function drawSkillWords() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function mousePressed() {
+  // Mobile taps are handled by the touchstart/touchend listeners (which can tell
+  // a real tap from a scroll), so skip all canvas hit-testing here on mobile.
+  if (isMobile) return;
+
   // Project bars — click anywhere on a bar → its page.
   for (const a of barAreas) {
     if (mouseX >= a.x && mouseX <= a.x + a.w &&
