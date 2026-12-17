@@ -285,6 +285,7 @@ function setup() {
   const cnv = createCanvas(canvasWidth, canvasHeight);
   const frame = document.querySelector(".canvas-frame");
   if (frame) cnv.parent(frame);
+  syncCanvasTopMargin();
 
   initTheme();
   setupClouds();
@@ -379,7 +380,10 @@ function calculateCanvasSize() {
 
   // ── DESKTOP / TABLET: original fixed-aspect scaling. ──
   const baseWidth = 1600;
-  const baseHeight = 4500;  // fits the stacked project bars + bottom illustration
+  // Height follows the real content bottom (last project bar + bottom wave art)
+  // so there's no dead band before the footer. IllusR sits at
+  // projectBarsBottom()+60 and is 650 tall; add a small margin.
+  const baseHeight = desktopContentBottom();
 
   if (windowWidth < 1024) {
     scaleFactor = 0.6;
@@ -398,9 +402,31 @@ function calculateCanvasSize() {
   SKILL_TEXT_SIZE = 64 * scaleFactor;
 }
 
+// Push the in-flow canvas below the fixed header. On mobile the header wraps to
+// two rows (taller than the static 72px), so measure its real height and clear
+// it — keeps the top-right wave art fully visible instead of under the header.
+let lastCanvasTopMargin = -1;
+function syncCanvasTopMargin() {
+  const section = document.querySelector(".canvas-section");
+  if (!section) return;
+  if (isMobile) {
+    const headerEl = document.querySelector(".site-header");
+    const h = headerEl ? Math.ceil(headerEl.getBoundingClientRect().height) : 72;
+    const target = h - 2;                        // tuck the wave just under the header
+    if (target !== lastCanvasTopMargin) {        // only touch the DOM on change
+      section.style.marginTop = target + "px";
+      lastCanvasTopMargin = target;
+    }
+  } else if (lastCanvasTopMargin !== 0) {
+    section.style.marginTop = "";                // fall back to the CSS 72px
+    lastCanvasTopMargin = 0;
+  }
+}
+
 function windowResized() {
   calculateCanvasSize();
   resizeCanvas(canvasWidth, canvasHeight);
+  syncCanvasTopMargin();
   
   skillWords = [];
   setupSkillWords();
@@ -455,6 +481,7 @@ let mobileCardAreas = [];   // screen-space tap targets {link, x, y, w, h}
 let mStripOffset = 0;       // mobile skill-strip scroll position
 
 function drawMobile() {
+  syncCanvasTopMargin();                    // keep canvas clear of the wrapped header
   const sf = scaleFactor;
   const W = MOBILE_BASE_W;                 // design width
   const padX = M_PADX;
@@ -796,9 +823,9 @@ function draw() {
   image(
     IllusR,
     0 * scaleFactor,
-    (projectBarsBottom() + 60) * scaleFactor,  // sits just below the last bar
+    (projectBarsBottom() + DESKTOP_ILLUS_OFFSET) * scaleFactor,  // sits just below the last bar
     1600 * scaleFactor, 
-    650 * scaleFactor
+    DESKTOP_ILLUS_H * scaleFactor
   );
   pop();
 
@@ -1569,6 +1596,16 @@ function drawProjectBars(offsetY) {
 // The bottom-most design-space y of the stacked bars (for canvas sizing etc.)
 function projectBarsBottom() {
   return BAR_TOP + BAR_H * projectList().length;
+}
+
+// Design-space y where desktop content ends: the bottom wave art (IllusR) sits
+// at projectBarsBottom()+60 and is 650 tall. Small margin so the footer starts
+// right after it with no empty gap.
+const DESKTOP_ILLUS_OFFSET = 60;   // IllusR top, below the last bar (matches draw)
+const DESKTOP_ILLUS_H = 650;       // IllusR height (matches draw)
+const DESKTOP_BOTTOM_MARGIN = 10;
+function desktopContentBottom() {
+  return projectBarsBottom() + DESKTOP_ILLUS_OFFSET + DESKTOP_ILLUS_H + DESKTOP_BOTTOM_MARGIN;
 }
 
 function drawProjectBar(p, topYDesign, offsetY) {
