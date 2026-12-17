@@ -473,7 +473,7 @@ function draw() {
   textSize(28 * scaleFactor);
   textAlign(LEFT, CENTER);
   fill(248, 244, 236);                 // always cream on the maroon button
-  text("Play the game", playX + 104 * scaleFactor, triCy);
+  text("Play the game", playX + 104 * scaleFactor, triCy - 5 * scaleFactor);
   pop();
 
   // Read-paper button — outlined, fills maroon on hover.
@@ -514,7 +514,7 @@ function draw() {
   textFont(fontB);
   textSize(26 * scaleFactor);
   textAlign(LEFT, CENTER);
-  text("Read my research paper \u2192", paperX + 66 * scaleFactor, mgCy);
+  text("Read my research paper", paperX + 66 * scaleFactor, mgCy - 5 * scaleFactor);
   pop();
 
   // ── Slides ──
