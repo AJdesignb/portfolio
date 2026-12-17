@@ -89,3 +89,27 @@ body[data-theme="light"] .theme-toggle .icon-moon { display: block; }
   .nav-link { font-size: 13px; padding: 6px 10px; }
   .theme-toggle { width: 34px; height: 34px; margin-left: 6px; }
 }
+
+/* ── Frosted-glass header ──
+   Fixed to the top so content scrolls behind it; translucent fill + backdrop
+   blur show the content underneath as a soft haze. Theme-aware tint. */
+:root, body[data-theme="dark"] { --chrome-glass: rgba(15, 15, 15, 0.55); }
+body[data-theme="light"]       { --chrome-glass: rgba(244, 240, 231, 0.55); }
+
+.site-header {
+  position: fixed !important;
+  top: 0; left: 0; right: 0;
+  z-index: 50 !important;
+  background: var(--chrome-glass) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border-bottom: 1px solid color-mix(in srgb, var(--chrome-fg) 12%, transparent);
+}
+/* In-flow canvas pages: push content below the fixed header. (On viewport pages
+   .canvas-section is hidden by the sketch, so this is harmless there.) */
+.canvas-section { margin-top: 72px; }
+
+/* Fallback if backdrop-filter is unsupported: solid bar so text stays legible. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header { background: var(--chrome-bg) !important; }
+}
