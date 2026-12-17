@@ -2,6 +2,146 @@ let scrollOffset = 0;
 let scrollSpeed = 1;
 let totalWidth = 0;
 
+// ─────────────────────────────────────────────────────────────────────────────
+// THEME (light / dark) with a smooth cross-fade.
+//
+// `themeBlend` eases 0 (dark) → 1 (light) over ~0.4s on toggle. All theme-aware
+// colors interpolate between the two palettes using this value, so the whole
+// canvas cross-fades instead of snapping.
+// ─────────────────────────────────────────────────────────────────────────────
+const THEME = {
+  dark:  { bg: [15, 15, 15],      text: [248, 244, 236], star: [255, 255, 255] },
+  light: { bg: [244, 240, 231],   text: [28, 26, 22],    star: [120, 120, 150] }
+};
+let themeTarget = 0;   // 0 = dark, 1 = light  (dark is default)
+let themeBlend = 0;    // eased current value
+
+// ── Clouds (light-mode only; drift across the top hero area) ──
+let cloudImgs = [];    // [cloud1, cloud2]
+let clouds = [];       // active drifting cloud instances
+const CLOUD_COUNT = 5;
+// Clouds stay in the hero band, ABOVE the scrolling skill strip (y ≈ 920).
+const CLOUD_BAND_TOP = 40;    // design-space y, up near the top of the sky
+const CLOUD_BAND_BOTTOM = 560; // raised so clouds stay high, out of the wave/text zone
+
+// Read a theme-aware color, blended between dark and light palettes.
+// key = "bg" | "text" | "star"
+function themeColor(key) {
+  const d = THEME.dark[key], l = THEME.light[key];
+  return [
+    lerp(d[0], l[0], themeBlend),
+    lerp(d[1], l[1], themeBlend),
+    lerp(d[2], l[2], themeBlend)
+  ];
+}
+
+// Pick a readable text color (near-black or cream) for text sitting on a solid
+// pill of color `c`, based on perceived luminance.
+function pillTextColor(c) {
+  const lum = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+  return lum > 0.6 ? [15, 15, 15] : [248, 244, 236];
+}
+
+// Initialize theme from <body data-theme> / localStorage / system preference.
+// Called from setup(). Also wires the toggle button if present.
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem("theme"); } catch (e) {}
+  let mode = saved;
+  if (!mode) {
+    // No saved choice: dark is our default, but honor a light system preference.
+    const prefersLight = window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: light)").matches;
+    mode = prefersLight ? "light" : "dark";
+  }
+  applyTheme(mode, /*instant=*/true);
+
+  const btn = document.getElementById("theme-toggle");
+  if (btn) {
+    btn.addEventListener("click", () => {
+      const next = (themeTarget === 1) ? "dark" : "light";
+      applyTheme(next, /*instant=*/false);
+    });
+  }
+}
+
+// Set the theme. instant=true snaps (first paint); false cross-fades.
+function applyTheme(mode, instant) {
+  themeTarget = (mode === "light") ? 1 : 0;
+  if (instant) themeBlend = themeTarget;
+  document.body.setAttribute("data-theme", mode);
+  try { localStorage.setItem("theme", mode); } catch (e) {}
+  const btn = document.getElementById("theme-toggle");
+  if (btn) {
+    btn.setAttribute("aria-pressed", mode === "light" ? "true" : "false");
+    btn.setAttribute("aria-label",
+      mode === "light" ? "Switch to dark mode" : "Switch to light mode");
+  }
+}
+
+// Ease themeBlend toward its target each frame (call at top of draw()).
+function updateThemeBlend() {
+  // ~0.4s cross-fade at 60fps. 0.14 lerp factor ≈ that feel.
+  themeBlend = lerp(themeBlend, themeTarget, 0.14);
+  if (Math.abs(themeBlend - themeTarget) < 0.001) themeBlend = themeTarget;
+}
+
+// Build the drifting cloud instances. Half drift left→right, half right→left,
+// at varied speeds / sizes / heights so they feel natural and lightly parallaxed.
+function setupClouds() {
+  clouds = [];
+  for (let i = 0; i < CLOUD_COUNT; i++) {
+    const dir = i % 2 === 0 ? 1 : -1;          // alternate direction
+    const img = cloudImgs[i % cloudImgs.length]; // alternate cloud artwork
+    const scale = random(0.42, 0.72);           // size variety (of 800px art)
+    // Spread starting X across (and a bit beyond) the design width so they
+    // don't all enter at once.
+    const startX = random(-400, 1600 + 400);
+    clouds.push({
+      img,
+      dir,
+      scale,
+      x: startX,
+      y: random(CLOUD_BAND_TOP, CLOUD_BAND_BOTTOM),
+      speed: random(0.15, 0.4),                 // slow ambient drift (design px/frame)
+      alpha: random(0.55, 0.9)                  // per-cloud softness
+    });
+  }
+}
+
+// Draw clouds in design space (expects translate/scale already applied by caller
+// via scaleFactor multiplication). Alpha is multiplied by `vis` (0..1) so clouds
+// fade in only in light mode.
+function drawClouds(vis) {
+  if (vis <= 0.001 || cloudImgs.length === 0) return;
+  push();
+  imageMode(CORNER);
+  for (const c of clouds) {
+    if (!c.img || !c.img.width) continue;
+    const w = c.img.width * c.scale * scaleFactor;
+    const h = c.img.height * c.scale * scaleFactor;
+    const x = c.x * scaleFactor;
+    const y = c.y * scaleFactor;
+
+    push();
+    tint(255, 255 * c.alpha * vis);
+    image(c.img, x, y, w, h);
+    pop();
+
+    // Drift and wrap. When fully off one edge, re-enter from the other.
+    c.x += c.speed * c.dir;
+    const wDesign = c.img.width * c.scale;
+    if (c.dir > 0 && c.x > 1600 + 420) {
+      c.x = -wDesign - random(0, 300);
+      c.y = random(CLOUD_BAND_TOP, CLOUD_BAND_BOTTOM);
+    } else if (c.dir < 0 && c.x < -wDesign - 420) {
+      c.x = 1600 + random(0, 300);
+      c.y = random(CLOUD_BAND_TOP, CLOUD_BAND_BOTTOM);
+    }
+  }
+  pop();
+}
+
 // Custom cursor scroll-direction tracking (same system as the illustrations page)
 let lastScrollY = 0;
 let scrollDirection = "";
@@ -86,13 +226,15 @@ let MBimgArea = {};
 let bbTitleArea = {};
 let krImgArea = {};
 let krTitleArea = {};
+let krBarArea = {};        // full-width Karigar bar hit area (screen space)
+let krBarHover = 0;        // eased 0..1 hover amount for the bar
 
 let stars = [];
 const STAR_COUNT = 600;
 
 let scaleFactor = 1;
 let canvasWidth = 1600;
-let canvasHeight = 4890;
+let canvasHeight = 4500;
 
 function preload() {
   font = loadFont("Rosean.ttf");
@@ -109,6 +251,7 @@ function preload() {
   MBimg = loadImage("MBimg.png");
   bgimg = loadImage("WB.png");
   Starimg = loadImage("Star.png");
+  cloudImgs = [loadImage("cloud1.png"), loadImage("cloud2.png")];
   emailB = loadImage("emailB.png");
   LinkdIn = loadImage("Linkdin.png");
   GitHb = loadImage("GhubL.png");
@@ -133,6 +276,8 @@ function setup() {
   const frame = document.querySelector(".canvas-frame");
   if (frame) cnv.parent(frame);
 
+  initTheme();
+  setupClouds();
   setupSkillWords();
 
   for (let i = 0; i < STAR_COUNT; i++) {
@@ -159,7 +304,7 @@ function setup() {
 
 function calculateCanvasSize() {
   const baseWidth = 1600;
-  const baseHeight = 4890;
+  const baseHeight = 4500;  // fits the stacked project bars + bottom illustration
   
   if (windowWidth < 768) {
     scaleFactor = 0.4;
@@ -231,12 +376,18 @@ function setupSkillWords() {
 }
 
 function draw() {
-  background(15);
+  updateThemeBlend();
+  background(...themeColor("bg"));
   drawGalaxy();
+
+  // Clouds sit BEHIND everything in the hero (text, waves, girl). Drawn right
+  // after the background so the hero art (WB.png, transparent sky) layers over
+  // them. Fade in with light mode.
+  drawClouds(themeBlend);
 
   textFont(font);
   textSize(160 * scaleFactor);
-  fill(248, 244, 236);
+  fill(...themeColor("text"));
   text("ARTIST & DESIGNER", 20 * scaleFactor, 75 * scaleFactor);
   text("Storyteller", 130 * scaleFactor, 200 * scaleFactor);
   
@@ -249,44 +400,38 @@ function draw() {
   image(bgimg, 0, 0, width, 890 * scaleFactor);
   image(Starimg, 10 * scaleFactor, 135 * scaleFactor, 130 * scaleFactor, 130 * scaleFactor);
   image(Starimg, 910 * scaleFactor, 135 * scaleFactor, 130 * scaleFactor, 130 * scaleFactor);
+  // Outline the two sparkle stars so they read against the light background.
+  drawStarOutline(10 * scaleFactor, 135 * scaleFactor, 130 * scaleFactor);
+  drawStarOutline(910 * scaleFactor, 135 * scaleFactor, 130 * scaleFactor);
 
   drawSkillWords();
-  drawBrandLogos();
+  // (The "Brands I've worked with" section was removed.)
 
-  // Spring the content below the logos down while a brand card is open,
-  // and let it bounce back when the card closes.
-  let anyBrandOpen = 0;
-  for (const k in brandHover) anyBrandOpen = max(anyBrandOpen, brandHover[k]);
-  const pushTarget = anyBrandOpen * 175 * scaleFactor;
-  // simple spring for a bouncy settle
-  const stiffness = 0.12, damping = 0.72;
-  contentPushVel += (pushTarget - contentPush) * stiffness;
-  contentPushVel *= damping;
-  contentPush += contentPushVel;
+  contentPush = 0; // no brand-hover spring anymore
 
-  // Fixed downward offset for the whole project section, to clear the logo row
+  // Fixed downward offset for the whole project section
   const projectsBaseOffset = 20 * scaleFactor;
   push();
   translate(0, contentPush + projectsBaseOffset);
-  drawBalancingConnections();  // draws all 11 project cards
+
+  // Section label above the project bars (SIC-style), in Coolvetica.
+  // Same color as the project by-lines: theme text at alpha 200.
+  push();
+  textFont(fontB);
+  textAlign(LEFT, BASELINE);
+  textSize(22 * scaleFactor);
+  noStroke();
+  const swFg = themeColor("text");
+  fill(swFg[0], swFg[1], swFg[2], 200);
+  text("Selected Works", BAR_PADX * scaleFactor, (BAR_TOP - 18) * scaleFactor);
   pop();
 
-  // Shift all project hit-areas by the same offset so clicks/hovers stay aligned
-  const _areaShift = contentPush + projectsBaseOffset;
-  const _areas = [krImgArea, krTitleArea, bcImgArea, bcTitleArea, momentsImgArea, momentsTitleArea,
-    saImgArea, saTitleArea, hsImgArea, hsTitleArea, hoshImgArea, hoshTitleArea,
-    ddImgArea, ddTitleArea, hwImgArea, hwTitleArea, ppImgArea, ppTitleArea,
-    MBimgArea, bbTitleArea];
-  // Each card assigns imgArea === titleArea (same object), so dedupe to avoid
-  // shifting the same hit-area twice (which pushed it off the card → dead clicks).
-  const _seen = new Set();
-  for (const a of _areas) {
-    if (a && a.y !== undefined && !_seen.has(a)) { a.y += _areaShift; _seen.add(a); }
-  }
+  drawProjectBars(contentPush + projectsBaseOffset); // all projects as editorial bars
+  pop();
 
   let isHovering = false;
 
-  if (window.brandAreas) {
+  if (false && window.brandAreas) {
     for (const a of window.brandAreas) {
       if (a && mouseX >= a.x && mouseX <= a.x + a.w &&
           mouseY >= a.y && mouseY <= a.y + a.h) {
@@ -296,94 +441,13 @@ function draw() {
     }
   }
 
-  if (mouseX >= bcImgArea.x && mouseX <= bcImgArea.x + bcImgArea.w &&
-      mouseY >= bcImgArea.y && mouseY <= bcImgArea.y + bcImgArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= bcTitleArea.x && mouseX <= bcTitleArea.x + bcTitleArea.w &&
-      mouseY >= bcTitleArea.y && mouseY <= bcTitleArea.y + bcTitleArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= momentsImgArea.x && mouseX <= momentsImgArea.x + momentsImgArea.w &&
-      mouseY >= momentsImgArea.y && mouseY <= momentsImgArea.y + momentsImgArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= momentsTitleArea.x && mouseX <= momentsTitleArea.x + momentsTitleArea.w &&
-      mouseY >= momentsTitleArea.y && mouseY <= momentsTitleArea.y + momentsTitleArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= saImgArea.x && mouseX <= saImgArea.x + saImgArea.w &&
-      mouseY >= saImgArea.y && mouseY <= saImgArea.y + saImgArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= saTitleArea.x && mouseX <= saTitleArea.x + saTitleArea.w &&
-      mouseY >= saTitleArea.y && mouseY <= saTitleArea.y + saTitleArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= hsImgArea.x && mouseX <= hsImgArea.x + hsImgArea.w &&
-      mouseY >= hsImgArea.y && mouseY <= hsImgArea.y + hsImgArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= hsTitleArea.x && mouseX <= hsTitleArea.x + hsTitleArea.w &&
-      mouseY >= hsTitleArea.y && mouseY <= hsTitleArea.y + hsTitleArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= hoshImgArea.x && mouseX <= hoshImgArea.x + hoshImgArea.w &&
-      mouseY >= hoshImgArea.y && mouseY <= hoshImgArea.y + hoshImgArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= hoshTitleArea.x && mouseX <= hoshTitleArea.x + hoshTitleArea.w &&
-      mouseY >= hoshTitleArea.y && mouseY <= hoshTitleArea.y + hoshTitleArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= ddImgArea.x && mouseX <= ddImgArea.x + ddImgArea.w &&
-      mouseY >= ddImgArea.y && mouseY <= ddImgArea.y + ddImgArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= hwImgArea.x && mouseX <= hwImgArea.x + hwImgArea.w &&
-      mouseY >= hwImgArea.y && mouseY <= hwImgArea.y + hwImgArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= ddTitleArea.x && mouseX <= ddTitleArea.x + ddTitleArea.w &&
-      mouseY >= ddTitleArea.y && mouseY <= ddTitleArea.y + ddTitleArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= ppImgArea.x && mouseX <= ppImgArea.x + ppImgArea.w &&
-      mouseY >= ppImgArea.y && mouseY <= ppImgArea.y + ppImgArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= ppTitleArea.x && mouseX <= ppTitleArea.x + ppTitleArea.w &&
-      mouseY >= ppTitleArea.y && mouseY <= ppTitleArea.y + ppTitleArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= MBimgArea.x && mouseX <= MBimgArea.x + MBimgArea.w &&
-      mouseY >= MBimgArea.y && mouseY <= MBimgArea.y + MBimgArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= bbTitleArea.x && mouseX <= bbTitleArea.x + bbTitleArea.w &&
-      mouseY >= bbTitleArea.y && mouseY <= bbTitleArea.y + bbTitleArea.h) {
-    isHovering = true;
-  }
-
-  if (mouseX >= krImgArea.x && mouseX <= krImgArea.x + krImgArea.w &&
-      mouseY >= krImgArea.y && mouseY <= krImgArea.y + krImgArea.h) {
-    isHovering = true;
+  // Project bars: hovering any bar shows the pointer cursor.
+  for (const a of barAreas) {
+    if (mouseX >= a.x && mouseX <= a.x + a.w &&
+        mouseY >= a.y && mouseY <= a.y + a.h) {
+      isHovering = true;
+      break;
+    }
   }
 
   if (mouseX >= 1200 * scaleFactor && mouseX <= 1200 * scaleFactor + 60 * scaleFactor &&
@@ -401,7 +465,7 @@ function draw() {
   image(
     IllusR,
     0 * scaleFactor,
-    4220 * scaleFactor, 
+    (projectBarsBottom() + 60) * scaleFactor,  // sits just below the last bar
     1600 * scaleFactor, 
     650 * scaleFactor
   );
@@ -463,6 +527,25 @@ function drawSparkle(cx, cy, r, innerR) {
     vertex(cos(ang) * rad, sin(ang) * rad);
   }
   endShape(CLOSE);
+  pop();
+}
+
+// Draw a stroked outline tracing a sparkle star image placed at (imgX, imgY)
+// with the given box `size`. The outline strengthens in light mode (where the
+// lime star is hard to see on cream) and fades out in dark mode.
+function drawStarOutline(imgX, imgY, size) {
+  const cx = imgX + size / 2;
+  const cy = imgY + size / 2;
+  const outer = size * 0.5;      // tips reach the image edges
+  const inner = outer * 0.30;    // concave waist, matching the PNG shape
+  const vis = themeBlend;        // only needed in light mode
+  if (vis <= 0.001) return;
+  push();
+  noFill();
+  stroke(40, 38, 32, 230 * vis);         // soft dark outline
+  strokeWeight(2.2 * scaleFactor);
+  strokeJoin(ROUND);
+  drawSparkle(cx, cy, outer, inner);
   pop();
 }
 
@@ -1001,97 +1084,264 @@ function drawProjectCard(cfg) {
   return { x: cardX, y: cardY, w: cardW, h: cardH };
 }
 
-// All 10 project cards laid out in a grid (3 + 3 + 3 + 1).
-// Karigar leads row 1 (before Balancing Connections); Mercedes Benz is the
-// lone card in the final row.
-// (function name kept for compatibility with the single call in draw())
-function drawBalancingConnections() {
-  const cardW = 440 * scaleFactor;
-  const cardH = 600 * scaleFactor;
-  const cardH2 = 680 * scaleFactor;  // taller cards for row 2
-  const gap = 40 * scaleFactor;
-  const rowGap = 90 * scaleFactor;
-  const rowW = cardW * 3 + gap * 2;
-  const startX = (width - rowW) / 2;
-  const col = (i) => startX + i * (cardW + gap);
-  const row1Y = 1150 * scaleFactor;
-  const row2Y = row1Y + cardH + rowGap;
-  const row3Y = row2Y + cardH2 + rowGap;
-  const cardH3row = 700 * scaleFactor;
-  const row4Y = row3Y + cardH3row + rowGap;
+// ─────────────────────────────────────────────────────────────────────────────
+// PROJECT BARS — full-width editorial rows (SIC-style). Each project is a bar:
+//   left  = big title + by-line
+//   right = keyword pills + ↗ arrow AT REST; preview image ON HOVER
+//           (pills also slide in from the left under the by-line on hover)
+// Bars stack vertically with divider lines. Click → the project's page.
+// ─────────────────────────────────────────────────────────────────────────────
+const BAR_TOP = 1110;           // design-space y: first divider (under "Selected Works")
+const BAR_H = 250;              // each bar's height (design space)
+const BAR_PADX = 40;            // left/right inset
+let barHover = {};              // eased 0..1 hover per project id
+let barAreas = [];              // screen-space hit areas {id, link, x, y, w, h}
 
-  // ── Row 1 ──
-  const interactionTint = [245, 201, 78]; // #f5c94e — Interaction Design theme
-  // Karigar (MA thesis game) — leads the grid.
-  krImgArea = krTitleArea = drawProjectCard({
-    x: col(0), y: row1Y, w: cardW, h: cardH, img: KRimg, imgBleed: true, imgScale: 1.0, imgOffsetY: 0, tint: [128, 30, 43],
-    keywords: ["Game Design", "Interactive Art", "Storytelling", "Vibe Coding"],
-    title: "KARIGAR",
-    desc: "A pass-and-play card game that puts India's fading crafts in your hands."
-  });
-  bcImgArea = bcTitleArea = drawProjectCard({
-    x: col(1), y: row1Y, w: cardW, h: cardH, img: BCimg, tint: interactionTint,
-    keywords: ["Human-Centered Design", "Spatial Systems", "Research", "UX"],
-    title: "BALANCING CONNECTIONS",
-    desc: "Playful spatial interventions that turn campus quads into low-pressure spaces where students connect."
-  });
-  momentsImgArea = momentsTitleArea = drawProjectCard({
-    x: col(2), y: row1Y, w: cardW, h: cardH, img: MAimg, imgScale: 0.94, imgOffsetY: 30, tint: interactionTint,
-    keywords: ["AI-Native", "Product Design", "Preventive Wellness"],
-    title: "MOMENTS APP",
-    desc: "An AI-first wellness app that reframes idle screen time into moments of mindfulness and resilience."
-  });
+// The project list, in display order. imgKey references a loaded image global.
+function projectList() {
+  return [
+    { id: "karigar",  link: karigarLink,  img: KRimg, tint: [128, 30, 43],
+      title: "KAARIGAR", titleSize: 92,
+      byline: "A pass-and-play card game that puts India's fading crafts in your hands",
+      keywords: ["Game Design", "Interactive Art", "Storytelling", "Vibe Coding"] },
+    { id: "balancing", link: balancingLink, img: BCimg, imgScale: 1.1,
+      imgOffsetX: 15, imgOffsetY: -10, tint: [245, 201, 78],
+      title: "BALANCING CONNECTIONS", titleSize: 92,
+      byline: "Playful spatial interventions that turn campus quads into low-pressure spaces where students connect.",
+      keywords: ["Human-Centered Design", "Spatial Systems", "Research", "UX"] },
+    { id: "moments", link: momentsLink, img: MAimg,
+      imgScale: 1.25, imgOffsetX: 0, imgOffsetY: -30, imgBleed: true, tint: [245, 201, 78],
+      title: "MOMENTS APP", titleSize: 92,
+      byline: "An AI-first wellness app that reframes idle screen time into moments of mindfulness and resilience.",
+      keywords: ["AI-Native", "Product Design", "Preventive Wellness"] },
+    { id: "soundaid", link: soundaidLink, img: SAimg,
+      imgScale: 1.25, imgOffsetX: 120, imgOffsetY: 0, tint: [245, 201, 78],
+      title: "SOUND AID", titleSize: 92,
+      byline: "Sound-based interactions that help people with visual impairments navigate complex spaces with confidence.",
+      keywords: ["Accessibility", "Auditory UX", "Prototyping", "User Testing"] },
+    { id: "hastashilp", link: projectLink, img: HSimg,
+      imgScale: 1.12, imgOffsetX: 0, imgOffsetY: 0, imgBleed: true, tint: [122, 216, 238],
+      title: "HASTASHILP", titleSize: 92,
+      byline: "A card game that reconnects young adults with India's 500+ traditional crafts through learning-through-play.",
+      keywords: ["Game Design", "Cultural Heritage", "Systems Design", "Illustration"] },
+    { id: "hosh", link: hoshLink, img: Hoshimg,
+      imgScale: 1.6, imgOffsetX: 0, imgOffsetY: -35, imgBleed: true, tint: [217, 59, 48],
+      title: "ANGRY GOD'S DILEMMA", titleSize: 92,
+      byline: "A reimagining of Tilism-e-Hoshruba that sparks reflection on identity, gender, and self-acceptance today.",
+      keywords: ["Visual Storytelling", "Narrative Design", "Illustration", "Poetry"] },
+    { id: "haywards", link: haywardsLink, img: HWimg, tint: [244, 148, 193],
+      title: "HAYWARDS", titleSize: 92,
+      byline: "A modern-retro rebrand of Haywards 5000 packaging — bringing back the old with a fresh twist, a la The Archies.",
+      keywords: ["Branding", "Packaging", "Typography"] },
+    { id: "daredevil", link: daredevilLink, img: DDimg,
+      imgScale: 1.3, imgOffsetX: 120, imgOffsetY: 0, imgBleed: true, tint: [244, 148, 193],
+      title: "DAREDEVIL BREWING CO.", titleSize: 92,
+      byline: "A bold visual identity and packaging system that gives the Daredevil beer brand a striking shelf presence.",
+      keywords: ["Branding", "Packaging Design", "Visual Identity", "Logo"] },
+    { id: "print", link: printLink, img: PPimg,
+      imgScale: 1.32, imgOffsetX: 0, imgOffsetY: 0, imgBleed: true, tint: [224, 102, 59],
+      title: "PRINT PRODUCTION", titleSize: 92,
+      byline: "A research-led book documenting Bangalore's dense print-workshop ecosystem, with real print samples.",
+      keywords: ["Print Design", "Research", "Editorial", "Field Study"] },
+    { id: "mercedes", link: "mercedesbens.html", img: MBimg,
+      imgScale: 1.35, imgOffsetX: 0, imgOffsetY: 0, imgBleed: true, tint: [245, 201, 78],
+      title: "MERCEDES BENZ R&D", titleSize: 92,
+      byline: "A reimagined Mercedes-AMG Track Pace app that turns racing data into shareable, emotional stories.",
+      keywords: ["Product Design", "Interaction Design", "Automotive", "Concept"] }
+  ];
+}
 
-  // ── Row 2 (taller cards) ──
-  saImgArea = saTitleArea = drawProjectCard({
-    x: col(0), y: row2Y, w: cardW, h: cardH2, img: SAimg, imgScale: 1.16, tint: interactionTint,
-    keywords: ["Accessibility", "Auditory UX", "Prototyping", "User Testing"],
-    title: "SOUND AID",
-    desc: "Sound-based interactions that help people with visual impairments navigate complex spaces with confidence."
-  });
-  hsImgArea = hsTitleArea = drawProjectCard({
-    x: col(1), y: row2Y, w: cardW, h: cardH2, img: HSimg, imgOffsetY: 45, tint: [122, 216, 238],
-    keywords: ["Game Design", "Cultural Heritage", "Systems Design", "Illustration"],
-    title: "HASTASHILP",
-    desc: "A card game that reconnects young adults with India's 500+ traditional crafts through learning-through-play."
-  });
-  hoshImgArea = hoshTitleArea = drawProjectCard({
-    x: col(2), y: row2Y, w: cardW, h: cardH2, img: Hoshimg, imgScale: 0.95, imgOffsetY: -120, tint: [217, 59, 48],
-    keywords: ["Visual Storytelling", "Narrative Design", "Illustration", "Poetry"],
-    title: "ANGRY GOD'S DILEMMA",
-    desc: "A reimagining of Tilism-e-Hoshruba that sparks reflection on identity, gender, and self-acceptance today."
-  });
+let bleedQueue = [];  // bleed images deferred to draw on top of all divider lines
 
-  // ── Row 3 (3 cards, taller) ──
-  const cardH3 = 700 * scaleFactor;
-  hwImgArea = hwTitleArea = drawProjectCard({
-    x: col(0), y: row3Y, w: cardW, h: cardH3, img: HWimg, imgScale: 0.9, tint: [244, 148, 193],
-    keywords: ["Branding", "Packaging", "Typography"],
-    title: "HAYWARDS BRAND\nEXPLORATIONS",
-    desc: "A modern-retro rebrand of Haywards 5000 packaging — bringing back the old with a fresh twist, a la The Archies."
-  });
-  ddImgArea = ddTitleArea = drawProjectCard({
-    x: col(1), y: row3Y, w: cardW, h: cardH3, img: DDimg, imgScale: 1.22, imgOffsetY: 30, tint: [244, 148, 193],
-    keywords: ["Branding", "Packaging Design", "Visual Identity", "Logo"],
-    title: "DAREDEVIL Brewing Co.",
-    desc: "A bold visual identity and packaging system that gives the Daredevil beer brand a striking shelf presence."
-  });
-  ppImgArea = ppTitleArea = drawProjectCard({
-    x: col(2), y: row3Y, w: cardW, h: cardH3, img: PPimg, tint: [224, 102, 59],
-    keywords: ["Print Design", "Research", "Editorial", "Field Study"],
-    title: "PRINT PRODUCTION",
-    desc: "A research-led book documenting Bangalore's dense print-workshop ecosystem, with real print samples."
-  });
+// Draw all project bars stacked; offsetY is the content push (for hit areas).
+function drawProjectBars(offsetY) {
+  barAreas = [];
+  bleedQueue = [];
+  const projects = projectList();
+  let topY = BAR_TOP;
+  for (const p of projects) {
+    drawProjectBar(p, topY, offsetY);
+    topY += BAR_H;
+  }
+  // A closing divider under the last bar.
+  const x0 = BAR_PADX * scaleFactor;
+  const x1 = (1600 - BAR_PADX) * scaleFactor;
+  const lineCol = themeColor("star");
+  push();
+  stroke(lineCol[0], lineCol[1], lineCol[2], 150);
+  strokeWeight(1.2 * scaleFactor);
+  line(x0, topY * scaleFactor, x1, topY * scaleFactor);
+  pop();
 
-  // ── Row 4 (one card, centered) ──
-  const soloX = (width - cardW) / 2;   // center the lone card in the row
-  MBimgArea = bbTitleArea = drawProjectCard({
-    x: soloX, y: row4Y, w: cardW, h: cardH3row, img: MBimg,
-    layout: "side", imgScale: 1.05, imgTilt: -0.1, tint: [245, 201, 78],
-    keywords: ["Product Design", "Interaction Design", "Automotive", "Concept"],
-    title: "Mercedes Benz R&D",
-    desc: "A reimagined Mercedes-AMG Track Pace app that turns racing data into shareable, emotional stories."
-  });
+  // Second pass: bleed images, drawn ON TOP of every divider line.
+  for (const b of bleedQueue) {
+    push();
+    imageMode(CORNER);
+    tint(255, 255 * b.h);
+    image(b.img, b.x, b.y, b.w, b.hgt);
+    pop();
+  }
+}
+
+// The bottom-most design-space y of the stacked bars (for canvas sizing etc.)
+function projectBarsBottom() {
+  return BAR_TOP + BAR_H * projectList().length;
+}
+
+function drawProjectBar(p, topYDesign, offsetY) {
+  const x0 = BAR_PADX * scaleFactor;
+  const x1 = (1600 - BAR_PADX) * scaleFactor;
+  const barTopY = topYDesign * scaleFactor;
+  const barH = BAR_H * scaleFactor;
+
+  // Hover detection over the whole bar.
+  const screenTop = barTopY + offsetY;
+  const isOver =
+    mouseX >= x0 && mouseX <= x1 &&
+    mouseY >= screenTop && mouseY <= screenTop + barH;
+  if (barHover[p.id] === undefined) barHover[p.id] = 0;
+  barHover[p.id] = lerp(barHover[p.id], isOver ? 1 : 0, 0.12);
+  const h = barHover[p.id];
+  barAreas.push({ id: p.id, link: p.link, x: x0, y: screenTop, w: x1 - x0, h: barH });
+
+  const fg = themeColor("text");
+  const lineCol = themeColor("star");
+
+  // Top divider line.
+  push();
+  stroke(lineCol[0], lineCol[1], lineCol[2], 150);
+  strokeWeight(1.2 * scaleFactor);
+  line(x0, barTopY, x1, barTopY);
+  pop();
+
+  // ── Title + by-line (left, always) ──
+  push();
+  const cy = barTopY + barH * 0.46;
+  textFont(font);
+  textAlign(LEFT, BASELINE);
+  textSize((p.titleSize || 110) * scaleFactor);
+  fill(fg[0], fg[1], fg[2]);
+  text(p.title, x0, cy);
+  textFont(fontB);
+  textSize(26 * scaleFactor);
+  fill(fg[0], fg[1], fg[2], 200);
+  const bylineY = cy + 38 * scaleFactor;
+  text(p.byline, x0, bylineY);
+  pop();
+
+  // ── Hover: pills slide in from the left, under the by-line ──
+  if (h > 0.01) {
+    push();
+    textFont(fontC);
+    const pTextSize = 18 * scaleFactor;
+    textSize(pTextSize);
+    const pPadX = 12 * scaleFactor;
+    const pPadY = 6 * scaleFactor;
+    const pH = pTextSize + pPadY * 2;
+    const pGap = 10 * scaleFactor;
+    const slide = (1 - h) * -60 * scaleFactor;
+    let px = x0 + slide;
+    const py = bylineY + 22 * scaleFactor;
+    const pc = p.tint || [234, 255, 151];       // pill fill = project color
+    const ptxt = pillTextColor(pc);             // readable text color on that fill
+    for (const kw of p.keywords) {
+      const pw = textWidth(kw) + pPadX * 2;
+      noStroke();
+      fill(pc[0], pc[1], pc[2], 230 * h);
+      rect(px, py, pw, pH, pH / 2);
+      fill(ptxt[0], ptxt[1], ptxt[2], 255 * h);
+      textAlign(LEFT, CENTER);
+      text(kw, px + pPadX, py + pH / 2);
+      px += pw + pGap;
+    }
+    pop();
+  }
+
+  // ── Right side: pills + arrow AT REST (fade out on hover) ──
+  const restVis = 1 - h;
+  if (restVis > 0.01) {
+    push();
+    textFont(fontC);
+    const pillTextSize = 19 * scaleFactor;
+    textSize(pillTextSize);
+    const padX = 12 * scaleFactor;
+    const padY = 7 * scaleFactor;
+    const pillH = pillTextSize + padY * 2;
+    const pillGap = 10 * scaleFactor;
+    // Split keywords into two balanced rows, right-aligned.
+    const kw = p.keywords;
+    const mid = Math.ceil(kw.length / 2);
+    const rows = [kw.slice(0, mid), kw.slice(mid)];
+    let py = barTopY + 40 * scaleFactor;
+    for (const row of rows) {
+      if (row.length === 0) continue;
+      let widths = row.map(k => textWidth(k) + padX * 2);
+      let rowW = widths.reduce((a, b) => a + b, 0) + pillGap * (row.length - 1);
+      let px = x1 - rowW;
+      const pc = p.tint || [234, 255, 151];     // pill fill = project color
+      const ptxt = pillTextColor(pc);
+      for (let i = 0; i < row.length; i++) {
+        const pw = widths[i];
+        noStroke();
+        fill(pc[0], pc[1], pc[2], 230 * restVis);
+        rect(px, py, pw, pillH, pillH / 2);
+        fill(ptxt[0], ptxt[1], ptxt[2], 255 * restVis);
+        textAlign(LEFT, CENTER);
+        text(row[i], px + padX, py + pillH / 2);
+        px += pw + pillGap;
+      }
+      py += pillH + pillGap;
+    }
+    // Arrow (drawn, not a glyph) under the pills, right-aligned.
+    const aLen = 32 * scaleFactor;
+    const ax2 = x1;
+    const ay2 = py + 8 * scaleFactor;
+    const ax1 = ax2 - aLen;
+    const ay1 = ay2 + aLen;
+    const head = 10 * scaleFactor;
+    push();
+    stroke(fg[0], fg[1], fg[2], 255 * restVis);
+    strokeWeight(2.4 * scaleFactor);
+    strokeCap(ROUND);
+    line(ax1, ay1, ax2, ay2);
+    line(ax2, ay2, ax2 - head, ay2);
+    line(ax2, ay2, ax2, ay2 + head);
+    pop();   // close the arrow push
+    pop();   // close the outer pills push (this was missing → transform leak)
+  }
+
+  // ── Preview image on the far right (fade + slide in on hover) ──
+  if (h > 0.01 && p.img && p.img.width) {
+    const inset = 6;                           // small gap to the top/bottom lines
+    // Scale up a touch so the artwork fills the bar height (closes the top gap
+    // that some source images have from built-in whitespace).
+    const imgScale = p.imgScale || 1;
+    const imgH = (BAR_H - inset * 2) * imgScale * scaleFactor;
+    const imgW = imgH * (p.img.width / p.img.height);
+    // Center the (possibly oversized) image vertically within the bar, then
+    // apply optional per-project nudges (imgOffsetX/imgOffsetY, design px;
+    // +X = right, +Y = down).
+    const offX = (p.imgOffsetX || 0) * scaleFactor;
+    const offY = (p.imgOffsetY || 0) * scaleFactor;
+    const imgY = barTopY + (barH - imgH) / 2 + offY;
+    const rightX = x1 - imgW + (1 - h) * 40 * scaleFactor + offX;
+    if (p.imgBleed) {
+      // Defer to the second pass so it draws on top of all divider lines.
+      bleedQueue.push({ img: p.img, x: rightX, y: imgY, w: imgW, hgt: imgH, h });
+    } else {
+      push();
+      // Clip to the bar so an oversized image can't bleed into the next project.
+      drawingContext.save();
+      drawingContext.beginPath();
+      drawingContext.rect(x0, barTopY, x1 - x0, barH);
+      drawingContext.clip();
+      imageMode(CORNER);
+      tint(255, 255 * h);
+      image(p.img, rightX, imgY, imgW, imgH);
+      drawingContext.restore();
+      pop();
+    }
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1100,7 +1350,11 @@ function drawBalancingConnections() {
 
 function drawGalaxy() {
   noStroke();
-  fill(255);
+  // Stars belong to dark mode: fade them out as we blend to light.
+  const starVis = 1 - themeBlend;
+  if (starVis <= 0.001) return;
+  const sc = themeColor("star");
+  fill(sc[0], sc[1], sc[2], 255 * starVis);
 
   for (let s of stars) {
     const twinkle = random(-0.3, 0.3);
@@ -1123,11 +1377,12 @@ function drawSkillWords() {
     }
   }
 
-  push();
-  fill(255);
-  noStroke();
   let stripY = 920 * scaleFactor;
   let stripHeight = SKILL_TEXT_SIZE * 1;
+  push();
+  fill(255);
+  stroke(15);                       // black outline on the white strip
+  strokeWeight(2 * scaleFactor);
   rect(0, stripY, width, stripHeight);
   pop();
 
@@ -1162,104 +1417,12 @@ function drawSkillWords() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function mousePressed() {
-  // Balancing Connections
-  if (mouseX >= bcImgArea.x && mouseX <= bcImgArea.x + bcImgArea.w &&
-      mouseY >= bcImgArea.y && mouseY <= bcImgArea.y + bcImgArea.h) {
-    window.location.href = balancingLink; return;
-  }
-  if (mouseX >= bcTitleArea.x && mouseX <= bcTitleArea.x + bcTitleArea.w &&
-      mouseY >= bcTitleArea.y && mouseY <= bcTitleArea.y + bcTitleArea.h) {
-    window.location.href = balancingLink; return;
-  }
-
-  // Moments App
-  if (mouseX >= momentsImgArea.x && mouseX <= momentsImgArea.x + momentsImgArea.w &&
-      mouseY >= momentsImgArea.y && mouseY <= momentsImgArea.y + momentsImgArea.h) {
-    window.location.href = momentsLink; return;
-  }
-  if (mouseX >= momentsTitleArea.x && mouseX <= momentsTitleArea.x + momentsTitleArea.w &&
-      mouseY >= momentsTitleArea.y && mouseY <= momentsTitleArea.y + momentsTitleArea.h) {
-    window.location.href = momentsLink; return;
-  }
-
-  // SoundAid
-  if (mouseX >= saImgArea.x && mouseX <= saImgArea.x + saImgArea.w &&
-      mouseY >= saImgArea.y && mouseY <= saImgArea.y + saImgArea.h) {
-    window.location.href = soundaidLink; return;
-  }
-  if (mouseX >= saTitleArea.x && mouseX <= saTitleArea.x + saTitleArea.w &&
-      mouseY >= saTitleArea.y && mouseY <= saTitleArea.y + saTitleArea.h) {
-    window.location.href = soundaidLink; return;
-  }
-
-  // Hastashilp
-  if (mouseX >= hsImgArea.x && mouseX <= hsImgArea.x + hsImgArea.w &&
-      mouseY >= hsImgArea.y && mouseY <= hsImgArea.y + hsImgArea.h) {
-    window.location.href = projectLink; return;
-  }
-  if (mouseX >= hsTitleArea.x && mouseX <= hsTitleArea.x + hsTitleArea.w &&
-      mouseY >= hsTitleArea.y && mouseY <= hsTitleArea.y + hsTitleArea.h) {
-    window.location.href = projectLink; return;
-  }
-
-  // Hoshruba
-  if (mouseX >= hoshImgArea.x && mouseX <= hoshImgArea.x + hoshImgArea.w &&
-      mouseY >= hoshImgArea.y && mouseY <= hoshImgArea.y + hoshImgArea.h) {
-    window.location.href = hoshLink; return;
-  }
-  if (mouseX >= hoshTitleArea.x && mouseX <= hoshTitleArea.x + hoshTitleArea.w &&
-      mouseY >= hoshTitleArea.y && mouseY <= hoshTitleArea.y + hoshTitleArea.h) {
-    window.location.href = hoshLink; return;
-  }
-
-  // Daredevil
-  if (mouseX >= ddImgArea.x && mouseX <= ddImgArea.x + ddImgArea.w &&
-      mouseY >= ddImgArea.y && mouseY <= ddImgArea.y + ddImgArea.h) {
-    window.location.href = daredevilLink; return;
-  }
-  if (mouseX >= ddTitleArea.x && mouseX <= ddTitleArea.x + ddTitleArea.w &&
-      mouseY >= ddTitleArea.y && mouseY <= ddTitleArea.y + ddTitleArea.h) {
-    window.location.href = daredevilLink; return;
-  }
-
-  // Haywards Brand Explorations
-  if (mouseX >= hwImgArea.x && mouseX <= hwImgArea.x + hwImgArea.w &&
-      mouseY >= hwImgArea.y && mouseY <= hwImgArea.y + hwImgArea.h) {
-    window.location.href = haywardsLink; return;
-  }
-  if (mouseX >= hwTitleArea.x && mouseX <= hwTitleArea.x + hwTitleArea.w &&
-      mouseY >= hwTitleArea.y && mouseY <= hwTitleArea.y + hwTitleArea.h) {
-    window.location.href = haywardsLink; return;
-  }
-
-  // Print Production
-  if (mouseX >= ppImgArea.x && mouseX <= ppImgArea.x + ppImgArea.w &&
-      mouseY >= ppImgArea.y && mouseY <= ppImgArea.y + ppImgArea.h) {
-    window.location.href = printLink; return;
-  }
-  if (mouseX >= ppTitleArea.x && mouseX <= ppTitleArea.x + ppTitleArea.w &&
-      mouseY >= ppTitleArea.y && mouseY <= ppTitleArea.y + ppTitleArea.h) {
-    window.location.href = printLink; return;
-  }
-
-  // Mercedes Benz
-  if (mouseX >= MBimgArea.x && mouseX <= MBimgArea.x + MBimgArea.w &&
-      mouseY >= MBimgArea.y && mouseY <= MBimgArea.y + MBimgArea.h) {
-    window.location.href = "mercedesbens.html"; return;
-  }
-  if (mouseX >= bbTitleArea.x && mouseX <= bbTitleArea.x + bbTitleArea.w &&
-      mouseY >= bbTitleArea.y && mouseY <= bbTitleArea.y + bbTitleArea.h) {
-    window.location.href = "mercedesbens.html"; return;
-  }
-
-  // Karigar
-  if (mouseX >= krImgArea.x && mouseX <= krImgArea.x + krImgArea.w &&
-      mouseY >= krImgArea.y && mouseY <= krImgArea.y + krImgArea.h) {
-    window.location.href = karigarLink; return;
-  }
-  if (mouseX >= krTitleArea.x && mouseX <= krTitleArea.x + krTitleArea.w &&
-      mouseY >= krTitleArea.y && mouseY <= krTitleArea.y + krTitleArea.h) {
-    window.location.href = karigarLink; return;
+  // Project bars — click anywhere on a bar → its page.
+  for (const a of barAreas) {
+    if (mouseX >= a.x && mouseX <= a.x + a.w &&
+        mouseY >= a.y && mouseY <= a.y + a.h) {
+      window.location.href = a.link; return;
+    }
   }
 
   // Skill words
