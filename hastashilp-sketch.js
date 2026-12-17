@@ -118,7 +118,7 @@ function setup() {
     scrollTimeout = setTimeout(() => { scrollDirection = ""; }, 800);
   });
 
-  noCursor(); // hide the real cursor — we draw a custom one
+  if (!isMobile) noCursor(); // custom cursor on desktop only
 }
 
 // Create/size an invisible spacer so the page scrolls the full content height.
@@ -136,22 +136,47 @@ function setSpacerHeight() {
   }
   // Small buffer accounts for the top padding we push the content down by
   // (header height + gaps) so the last image stays fully reachable.
-  const topBuffer = 70;
-  spacer.style.height = (CONTENT_HEIGHT * scaleFactor + topBuffer) + "px";
+  const topBuffer = isMobile ? 10 : 70;
+  const contentH = isMobile ? mobileHeight() : CONTENT_HEIGHT;
+  spacer.style.height = (contentH * scaleFactor + topBuffer) + "px";
+}
+
+// ── Mobile layout (phones < 768px): full-bleed, stacked, bigger. ─────────────
+const MOBILE_BP = 768;
+let isMobile = false;
+const MW = 430;                  // mobile design-space width
+const M_PADX = 22;               // hero side padding (images are full-bleed)
+const M_IMG_GAP = 10;            // small gap between full-bleed images
+let mHeroH = 440;                // hero TEXT-block height (refined in draw)
+// Mobile image sequence with true aspect ratios (stacked full-bleed, in order).
+// [image, aspectRatio]
+function mImages() {
+  return [
+    [HSimgC, 1.415], [HSimg, 1.308], [HSimgD, 1.415], [HSimgE, 2.83],
+    [HSimgF, 2.83], [HSimgG, 1.415], [HSimgH, 1.416], [HSimgI, 1.415],
+    [HSimgJ, 1.415], [HSimgK, 1.415], [HSimgL, 1.415]
+  ];
 }
 
 function calculateCanvasSize() {
+  isMobile = windowWidth < MOBILE_BP;
+  if (isMobile) {
+    scaleFactor = windowWidth / MW;
+    canvasWidth = windowWidth;
+    canvasHeight = mobileHeight() * scaleFactor;
+    return;
+  }
   const baseWidth = 1600; // the content's design width
-
-  // Scale the 1600px design space to fit the viewport width, but never scale
-  // UP past 1:1 — so on wide monitors the content caps at 1600px wide and sits
-  // centered with margins (the "framed" look). A small side padding keeps it
-  // off the very edges.
   const sidePadding = 48;
   scaleFactor = Math.min(1, (windowWidth - sidePadding * 2) / baseWidth);
-
   canvasWidth = baseWidth * scaleFactor;
   canvasHeight = CONTENT_HEIGHT * scaleFactor;
+}
+
+function mobileHeight() {
+  let h = mHeroH;
+  for (const [, ar] of mImages()) h += (MW / ar) + M_IMG_GAP;
+  return h + 4;
 }
 
 function windowResized() {
@@ -170,12 +195,103 @@ function windowResized() {
   }
 }
 
+// ─── MOBILE DRAW ─────────────────────────────────────────────────────────────
+function drawMobile() {
+  const sf = scaleFactor;
+  const padX = M_PADX;
+  const fg = themeColor("text");
+  const scrollY = window.scrollY || 0;
+  const colW = MW - padX * 2;
+
+  const headerEl = document.querySelector(".site-header");
+  const headerPx = headerEl ? headerEl.getBoundingClientRect().height : 90;
+  const heroTop = (headerPx / sf) + 24;
+
+  push();
+  translate(0, -scrollY);
+  drawGalaxy(width, mHeroH * sf);
+  drawClouds(themeBlend);
+  pop();
+
+  push();
+  translate(0, -scrollY);
+  textAlign(LEFT, TOP);
+  let ty = heroTop;
+
+  // Title
+  textFont(font);
+  textSize(50 * sf);
+  fill(fg[0], fg[1], fg[2]);
+  text("HASTASHILP", padX * sf, ty * sf, colW * sf);
+  ty += 64;
+
+  // Subtitle
+  textFont(fontB);
+  textSize(20 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 220); }
+  text("Handicrafts of India (Card Game Design)", padX * sf, ty * sf, colW * sf);
+  ty += 54;
+
+  // Tags
+  textSize(14 * sf);
+  textLeading(20 * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend));
+  text("Game Design · Conceptualisation · Prototyping · User testing\n8 Weeks · Bangalore, India", padX * sf, ty * sf, colW * sf, 60 * sf);
+  ty += 54;
+
+  // Body
+  textFont(fontB);
+  textSize(15 * sf);
+  textLeading(22 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 230); }
+  const body = "The project raises awareness about the many traditional crafts that surround us. According to Handmade in India (NID, 2005), India is home to nearly 516 distinct handicrafts, yet most of us can barely name twenty.\n\nDesigned for young adults and up, it uses learning-through-play to spark curiosity and build cultural understanding, encouraging a deeper appreciation of India's crafts and reconnecting people with their heritage.";
+  text(body, padX * sf, ty * sf, colW * sf, 600 * sf);
+  ty += mWrapLines(body, colW * sf, 15 * sf, fontB) * 22 + 24;
+
+  mHeroH = ty;
+
+  // Stacked full-bleed images at their true aspect ratios.
+  for (const [im, ar] of mImages()) {
+    const imgH = MW / ar;
+    drawCullM(im, ty * sf, width, imgH * sf, scrollY);
+    ty += imgH + M_IMG_GAP;
+  }
+  pop();
+}
+
+function drawCullM(img, y, w, h, scrollY) {
+  if (!img) return;
+  const vh = window.innerHeight || height;
+  const top = y - scrollY;
+  if (top + h < -300 || top > vh + 300) return;
+  image(img, 0, y, w, h);
+}
+
+function mWrapLines(str, maxW, size, fnt) {
+  push(); textFont(fnt); textSize(size);
+  let total = 0;
+  for (const para of String(str).split("\n")) {
+    if (para === "") { total += 1; continue; }
+    const words = para.split(" ");
+    let lines = 1, cur = "";
+    for (const w of words) {
+      const t = cur ? cur + " " + w : w;
+      if (textWidth(t) > maxW && cur) { lines++; cur = w; } else cur = t;
+    }
+    total += lines;
+  }
+  pop();
+  return total;
+}
+
 // ─── DRAW ────────────────────────────────────────────────────────────────────
 
 function draw() {
   updateThemeBlend();
-  // Cream page background on the sides (matches the rest of the site).
   background(...themeColor("bg"));
+
+  if (isMobile) { drawMobile(); return; }
+  // Cream page background on the sides (matches the rest of the site).
 
   // The centered content frame: 1600px-wide design column.
   const contentW = 1600 * scaleFactor;
