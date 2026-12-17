@@ -132,7 +132,7 @@ function setup() {
     scrollTimeout = setTimeout(() => { scrollDirection = ""; }, 800);
   });
 
-  noCursor(); // hide the real cursor — we draw a custom one
+  if (!isMobile) noCursor(); // custom cursor on desktop only
 }
 
 // Create/size an invisible spacer so the page scrolls the full content height.
@@ -151,22 +151,43 @@ function setSpacerHeight() {
   // Small buffer accounts for the top padding we push the content down by
   // (header height + gaps) so the last image stays fully reachable — just
   // enough, so the dark frame doesn't trail empty starry space at the bottom.
-  const topBuffer = 120;
-  spacer.style.height = (CONTENT_HEIGHT * scaleFactor + topBuffer) + "px";
+  const topBuffer = isMobile ? 10 : 120;
+  const contentH = isMobile ? mobileHeight() : CONTENT_HEIGHT;
+  spacer.style.height = (contentH * scaleFactor + topBuffer) + "px";
 }
 
-function calculateCanvasSize() {
-  const baseWidth = 1600; // the content's design width
+// ── Mobile layout (phones < 768px): full-bleed, stacked, bigger. ─────────────
+const MOBILE_BP = 768;
+let isMobile = false;
+const MW = 430;                  // mobile design-space width
+const M_PADX = 22;               // hero side padding (images are full-bleed)
+const M_IMG_GAP = 10;            // small gap between full-bleed images
+let mHeroH = 420;                // hero TEXT-block height (refined in draw)
+// Main images A..O are 16:9; MAimgS is a wide banner (3.717).
+const MA_AR = 2000 / 1125;       // 1.778
+const MA_S_AR = 2000 / 538;      // 3.717
+const MA_STACK_COUNT = 14;       // A,B,C,D,E,F,G,I,J,K,L,M,N,O (no H), then banner S
 
-  // Scale the 1600px design space to fit the viewport width, but never scale
-  // UP past 1:1 — so on wide monitors the content caps at 1600px wide and sits
-  // centered with margins (the "framed" look). A small side padding keeps it
-  // off the very edges.
+function calculateCanvasSize() {
+  isMobile = windowWidth < MOBILE_BP;
+  if (isMobile) {
+    scaleFactor = windowWidth / MW;
+    canvasWidth = windowWidth;
+    canvasHeight = mobileHeight() * scaleFactor;
+    return;
+  }
+  const baseWidth = 1600;
   const sidePadding = 48;
   scaleFactor = Math.min(1, (windowWidth - sidePadding * 2) / baseWidth);
-
   canvasWidth = baseWidth * scaleFactor;
   canvasHeight = CONTENT_HEIGHT * scaleFactor;
+}
+
+function mobileHeight() {
+  const imgH = MW / MA_AR;             // 16:9 images at full width
+  const bannerH = MW / MA_S_AR;        // wide banner
+  // text block + 15 stacked 16:9 images + 1 banner + gaps
+  return mHeroH + MA_STACK_COUNT * (imgH + M_IMG_GAP) + bannerH + 4;
 }
 
 function windowResized() {
@@ -185,12 +206,109 @@ function windowResized() {
   }
 }
 
+// ─── MOBILE DRAW ─────────────────────────────────────────────────────────────
+function drawMobile() {
+  const sf = scaleFactor;
+  const padX = M_PADX;
+  const fg = themeColor("text");
+  const scrollY = window.scrollY || 0;
+  const colW = MW - padX * 2;
+
+  const headerEl = document.querySelector(".site-header");
+  const headerPx = headerEl ? headerEl.getBoundingClientRect().height : 90;
+  const heroTop = (headerPx / sf) + 24;
+
+  push();
+  translate(0, -scrollY);
+  drawGalaxy(width, mHeroH * sf);
+  drawClouds(themeBlend);
+  pop();
+
+  push();
+  translate(0, -scrollY);
+  textAlign(LEFT, TOP);
+  let ty = heroTop;
+
+  // Title
+  textFont(font);
+  textSize(50 * sf);
+  fill(fg[0], fg[1], fg[2]);
+  text("Moments APP", padX * sf, ty * sf, colW * sf);
+  ty += 64;
+
+  // Subtitle
+  textFont(fontB);
+  textSize(20 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 220); }
+  text("AI-Driven Preventive Wellness", padX * sf, ty * sf, colW * sf);
+  ty += 36;
+
+  // Tags + team
+  textSize(13 * sf);
+  textLeading(19 * sf);
+  fill(lerp(234, 28, themeBlend), lerp(255, 26, themeBlend), lerp(151, 22, themeBlend));
+  text("Interaction Design · AI Research · Prompting\nHuman-Centered Social Intervention — Screen\nTEAM: Daniela Buendia Olmos, Aashi Jain, Subin Choi, Vivian Gölz",
+       padX * sf, ty * sf, colW * sf, 120 * sf);
+  ty += 74;
+
+  // Body
+  textFont(fontB);
+  textSize(15 * sf);
+  textLeading(22 * sf);
+  { const c = themeColor("text"); fill(c[0], c[1], c[2], 230); }
+  const body = "This project explores how AI and design can promote longer, healthier lives through prevention. Moments is an app concept that reframes digital distraction as a chance for mindfulness and emotional resilience.\n\nThe project was built using AI as the primary research and design engine. Our team strategically crafted prompts, guided direction, and critically evaluated outputs — showing how human intention plus AI can shape meaningful preventive-wellness solutions.";
+  text(body, padX * sf, ty * sf, colW * sf, 600 * sf);
+  const bodyLines = mWrapLines(body, colW * sf, 15 * sf, fontB);
+  ty += bodyLines * 22 + 24;
+
+  // Record text-block height for sizing (images counted separately).
+  mHeroH = ty;
+
+  // Stacked full-bleed images A..O (16:9), then the wide banner S.
+  const imgH = MW / MA_AR;
+  const imgs = [MAimgA, MAimgB, MAimgC, MAimgD, MAimgE, MAimgF, MAimgG, MAimgI, MAimgJ, MAimgK, MAimgL, MAimgM, MAimgN, MAimgO];
+  for (const im of imgs) {
+    drawCullM(im, ty * sf, width, imgH * sf, scrollY);
+    ty += imgH + M_IMG_GAP;
+  }
+  const bannerH = MW / MA_S_AR;
+  drawCullM(MAimgS, ty * sf, width, bannerH * sf, scrollY);
+  ty += bannerH;
+  pop();
+}
+
+function drawCullM(img, y, w, h, scrollY) {
+  if (!img) return;
+  const vh = window.innerHeight || height;
+  const top = y - scrollY;
+  if (top + h < -300 || top > vh + 300) return;
+  image(img, 0, y, w, h);
+}
+
+function mWrapLines(str, maxW, size, fnt) {
+  push(); textFont(fnt); textSize(size);
+  let total = 0;
+  for (const para of String(str).split("\n")) {
+    if (para === "") { total += 1; continue; }
+    const words = para.split(" ");
+    let lines = 1, cur = "";
+    for (const w of words) {
+      const t = cur ? cur + " " + w : w;
+      if (textWidth(t) > maxW && cur) { lines++; cur = w; } else cur = t;
+    }
+    total += lines;
+  }
+  pop();
+  return total;
+}
+
 // ─── DRAW ────────────────────────────────────────────────────────────────────
 
 function draw() {
   updateThemeBlend();
-  // Cream page background on the sides (matches the rest of the site).
   background(...themeColor("bg"));
+
+  if (isMobile) { drawMobile(); return; }
 
   // The centered content frame: 1600px-wide design column.
   const contentW = 1600 * scaleFactor;
