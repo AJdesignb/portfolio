@@ -64,6 +64,8 @@ body[data-theme="light"] .clock-time { color: #1c1a16; }
 }
 .footer-b { border-top-color: var(--chrome-fg); }
 .footer-b-links a:hover { border-bottom-color: var(--chrome-fg); }
+/* The email icon is a black line drawing; flip it to light in dark mode. */
+body[data-theme="dark"] .footer-icon[src="emailB.png"] { filter: invert(1); }
 
 /* Active tab pill: contrasts with the header in both themes. */
 body[data-theme="dark"] .nav-link.active,

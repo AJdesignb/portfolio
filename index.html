@@ -91,6 +91,8 @@
       }
       .footer-b { border-top-color: var(--chrome-fg); }
       .footer-b-links a:hover { border-bottom-color: var(--chrome-fg); }
+      /* The email icon is a black line drawing; flip it to light in dark mode. */
+      body[data-theme="dark"] .footer-icon[src="emailB.png"] { filter: invert(1); }
 
       /* Active tab pill: contrasts with the header in both themes. */
       body[data-theme="dark"] .nav-link.active,
@@ -242,12 +244,12 @@
       <ul>
         <li><a href="karigar.html" data-project="karigar">Karigar — a pass-and-play card game about India's crafts</a></li>
         <li><a href="balancingconnections.html" data-project="balancing">Balancing Connections — spatial interventions for campus connection</a></li>
-        <li><a href="momentsapp.html" data-project="moments">Moments App — an AI-first wellness app</a></li>
-        <li><a href="SoundAid.html" data-project="soundaid">Sound Aid — sound-based navigation for visual impairments</a></li>
-        <li><a href="hastashilp.html" data-project="hastashilp">Hastashilp — a card game about India's traditional crafts</a></li>
         <li><a href="hoshruba.html" data-project="hosh">Angry God's Dilemma — a reimagining of Tilism-e-Hoshruba</a></li>
+        <li><a href="hastashilp.html" data-project="hastashilp">Hastashilp — a card game about India's traditional crafts</a></li>
+        <li><a href="SoundAid.html" data-project="soundaid">Sound Aid — sound-based navigation for visual impairments</a></li>
         <li><a href="haywards.html" data-project="haywards">Haywards — a modern-retro packaging rebrand</a></li>
         <li><a href="daredevil.html" data-project="daredevil">Daredevil Brewing Co. — brand identity and packaging</a></li>
+        <li><a href="momentsapp.html" data-project="moments">Moments App — an AI-first wellness app</a></li>
         <li><a href="printproduction.html" data-project="print">Print Production — a research-led book on Bangalore's print workshops</a></li>
         <li><a href="mercedesbens.html" data-project="mercedes">Mercedes Benz R&amp;D — a reimagined Track Pace app</a></li>
       </ul>
@@ -291,7 +293,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
     <!-- your sketch -->
     <script src="cursor.js?v=1"></script>
-    <script src="sketch.js?v=145"></script>
+    <script src="sketch.js?v=146"></script>
 
     <!-- Connect the accessible project links to the canvas: focusing a link
          highlights that project (hover state) and scrolls it into view. -->
