@@ -2085,7 +2085,94 @@ function drawGalaxy() {
       s.x = isMobile ? s.x : random(width);
     }
   }
+
+  // Occasional subtle shooting star (dark mode only, honors reduce-motion).
+  updateAndDrawShootingStars(starVis);
 }
+
+// ── Shooting stars ────────────────────────────────────────────────────────────
+// A bright head with a short fading trail streaks across the galaxy. Rare: one
+// appears a few seconds after load, then at long random gaps.
+let shootingStars = [];
+let shootStarNextAt = 0;
+let shootStarSeeded = false;
+
+function updateAndDrawShootingStars(starVis) {
+  if (PREFERS_REDUCED_MOTION) return;          // respect reduced motion
+  if (starVis <= 0.5) {                         // not in dark mode → reset timer
+    shootStarSeeded = false;
+    shootingStars.length = 0;
+    return;
+  }
+  const now = millis();
+  if (!shootStarSeeded) {                        // first one soon after load
+    shootStarNextAt = now + random(1200, 2500);
+    shootStarSeeded = true;
+  }
+  // Spawn when due and none currently active (keeps it to one at a time).
+  if (now >= shootStarNextAt && shootingStars.length === 0) {
+    // Spawn within the VISIBLE hero band (what's on screen now), near the top,
+    // so the streak reads in the galaxy area above the waves.
+    const scrollY = window.scrollY || 0;
+    const vh = window.innerHeight || height;
+    const bandTop = scrollY + vh * 0.05;
+    const bandBot = scrollY + vh * 0.38;        // tighter to the upper hero
+    const fromLeft = random() < 0.5;
+    const startX = fromLeft ? random(0, width * 0.4) : random(width * 0.6, width);
+    const startY = random(bandTop, bandBot);
+    const speed = random(12, 18) * (isMobile ? 1.7 : 1); // faster on phones
+    const ang = (fromLeft ? 1 : -1) * random(0.3, 0.5); // shallow downward diagonal
+    shootingStars.push({
+      x: startX, y: startY,
+      vx: Math.cos(ang) * speed * (fromLeft ? 1 : -1),
+      vy: Math.sin(ang) * speed,
+      life: 1
+    });
+    // A little more frequent (still occasional, one at a time).
+    shootStarNextAt = now + random(2200, 4500);
+  }
+
+  for (let i = shootingStars.length - 1; i >= 0; i--) {
+    const ss = shootingStars[i];
+    ss.x += ss.vx;
+    ss.y += ss.vy;
+    ss.life -= 0.016;
+    const a = Math.max(0, ss.life) * starVis;
+    if (ss.life <= 0 || ss.x < -80 || ss.x > width + 80 || ss.y > height + 80) {
+      shootingStars.splice(i, 1);
+      continue;
+    }
+    // Size scale: phones a bit smaller than desktop.
+    const szf = isMobile ? 0.65 : scaleFactor;
+    // Trail: a short gradient line behind the head, fading to transparent.
+    const tlen = velLen(ss.vx, ss.vy) * 6;
+    const tx = ss.x - (ss.vx / velLen(ss.vx, ss.vy)) * tlen;
+    const ty = ss.y - (ss.vy / velLen(ss.vx, ss.vy)) * tlen;
+    push();
+    const g = drawingContext.createLinearGradient(ss.x, ss.y, tx, ty);
+    g.addColorStop(0, `rgba(255,255,255,${Math.min(1, 1.0 * a)})`);
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    drawingContext.strokeStyle = g;
+    drawingContext.lineWidth = 2.6 * szf;
+    drawingContext.lineCap = "round";
+    drawingContext.beginPath();
+    drawingContext.moveTo(ss.x, ss.y);
+    drawingContext.lineTo(tx, ty);
+    drawingContext.stroke();
+    // Bright head with a real glow (shadowBlur) + wide halo + hot core.
+    noStroke();
+    drawingContext.shadowColor = `rgba(255,255,255,${0.95 * a})`;
+    drawingContext.shadowBlur = 16 * szf;
+    fill(255, 255, 255, 180 * a);
+    circle(ss.x, ss.y, 9 * szf);
+    fill(255, 255, 255, 255 * a);
+    circle(ss.x, ss.y, 4.2 * szf);
+    drawingContext.shadowBlur = 0;
+    pop();
+  }
+}
+
+function velLen(x, y) { return Math.max(0.0001, Math.hypot(x, y)); }
 
 function drawSkillWords() {
   if (totalWidth === 0) {
