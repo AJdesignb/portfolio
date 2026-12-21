@@ -147,6 +147,22 @@ let lastScrollY = 0;
 let scrollDirection = "";
 let scrollTimeout;
 
+// Live pointer position in viewport (client) coords, updated on pointermove.
+// Used to keep the custom cursor under the physical pointer while scrolling,
+// since p5's mouseX/mouseY don't refresh on wheel-scroll.
+let ptrClientX = 0, ptrClientY = 0, ptrSeen = false;
+// Map the live client position into the (in-flow) canvas's drawing space.
+// The canvas scrolls with the page, so subtract its current rect origin. Falls
+// back to p5's mouseX/mouseY before the first pointermove.
+function liveCursor() {
+  if (!ptrSeen) return { x: mouseX, y: mouseY };
+  const cnv = (typeof drawingContext !== "undefined") ? drawingContext.canvas : null;
+  if (!cnv) return { x: mouseX, y: mouseY };
+  const r = cnv.getBoundingClientRect();
+  const sx = width / r.width, sy = height / r.height;
+  return { x: (ptrClientX - r.left) * sx, y: (ptrClientY - r.top) * sy };
+}
+
 let font;
 let fontB;
 let fontC;
@@ -303,6 +319,16 @@ function setup() {
       speed: random(0.05, 0.2)
     });
   }
+
+  // Track the pointer in VIEWPORT (client) coords. p5's mouseX/mouseY only
+  // update on mouse events, so during a pure wheel-scroll they go stale and the
+  // custom cursor appears frozen. We keep the live client position here and map
+  // it to canvas space each frame (see liveCursor()).
+  window.addEventListener("pointermove", (e) => {
+    ptrClientX = e.clientX;
+    ptrClientY = e.clientY;
+    ptrSeen = true;
+  }, { passive: true });
 
   // Track scroll direction for the custom cursor's up/down arrow
   window.addEventListener("scroll", () => {
@@ -887,11 +913,14 @@ function draw() {
 function drawCustomCursor(label) {
   push();
   const cursorSize = label ? 70 * scaleFactor : 60 * scaleFactor;
+  // Live pointer position (follows the cursor during wheel-scroll too).
+  const lc = liveCursor();
+  const cx = lc.x, cy = lc.y;
 
   stroke(248, 244, 236);
   strokeWeight(2);
   fill(0);
-  circle(mouseX, mouseY, cursorSize);
+  circle(cx, cy, cursorSize);
 
   if (label) {
     noStroke();
@@ -899,26 +928,26 @@ function drawCustomCursor(label) {
     textSize(18 * scaleFactor);
     textAlign(CENTER, CENTER);
     fill(248, 244, 236);
-    text(label, mouseX, mouseY);
+    text(label, cx, cy);
   } else if (scrollDirection === "down") {
     stroke(248, 244, 236);
     strokeWeight(2 * scaleFactor);
     const a = 7 * scaleFactor;
-    line(mouseX, mouseY - a, mouseX, mouseY + a);
-    line(mouseX, mouseY + a, mouseX - a, mouseY);
-    line(mouseX, mouseY + a, mouseX + a, mouseY);
+    line(cx, cy - a, cx, cy + a);
+    line(cx, cy + a, cx - a, cy);
+    line(cx, cy + a, cx + a, cy);
   } else if (scrollDirection === "up") {
     stroke(248, 244, 236);
     strokeWeight(2 * scaleFactor);
     const a = 7 * scaleFactor;
-    line(mouseX, mouseY + a, mouseX, mouseY - a);
-    line(mouseX, mouseY - a, mouseX - a, mouseY);
-    line(mouseX, mouseY - a, mouseX + a, mouseY);
+    line(cx, cy + a, cx, cy - a);
+    line(cx, cy - a, cx - a, cy);
+    line(cx, cy - a, cx + a, cy);
   } else {
     // idle: a little lime 4-point sparkle star, drawn as a vector (always renders)
     noStroke();
     fill(234, 255, 151);
-    drawSparkle(mouseX, mouseY, 11 * scaleFactor, 3.6 * scaleFactor);
+    drawSparkle(cx, cy, 11 * scaleFactor, 3.6 * scaleFactor);
   }
 
   pop();
