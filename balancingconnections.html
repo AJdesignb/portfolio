@@ -2,37 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Aashi Portfolio – Balancing Connections</title>
+    <title>Balancing Connections — case study · Aashi Jain</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Balancing Connections — a three-seat swing that only balances when strangers sit down together. A playful public-space intervention for international students. Case study by Aashi Jain." />
+    <meta property="og:title" content="Balancing Connections — designing an excuse for strangers to talk" />
+    <meta property="og:description" content="A three-seat swing that only balances when all seats are taken, with an icebreaker screen in the middle." />
+    <meta property="og:image" content="BCimg.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>document.documentElement.classList.add("js");</script>
+    <link rel="preload" href="balancing-cs/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css?v=clock1" />
     <link rel="stylesheet" href="theme.css?v=3" />
-    <!-- Balancing Connections viewport-canvas layout: fixed p5 canvas sits behind
-         header/footer, an invisible spacer (injected by the sketch) gives the page
-         its scroll height. -->
-    <style>
-      html, body { margin: 0; }
-      /* keep header + footer painted ABOVE the fixed canvas (canvas is z-index:0). */
-      .site-header { position: relative; z-index: 2; background: #F8F4EC; }
-      .footer { position: relative; z-index: 2; }
-
-      /* The global `canvas { width:100%!important; height:auto!important }` rule in
-         style.css collapses our FIXED viewport canvas to 0x0. Override it. */
-      canvas.p5Canvas {
-        position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
-        width: 100vw !important;
-        height: 100vh !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-        visibility: visible !important;
-        z-index: 0 !important;
-        display: block !important;
-      }
-    </style>
+    <link rel="stylesheet" href="balancing-cs/balancing-cs.css?v=5" />
   </head>
-  <body data-theme="dark">
-    <!-- Top bar -->
+  <body class="b-cs" data-theme="light">
     <header class="site-header">
       <a href="index.html" class="clock-widget" aria-label="Home — local time">
         <svg class="clock-home" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -42,37 +25,434 @@
         <span class="clock-time" data-clock-time>--:--:--</span>
         <span class="clock-city" data-clock-city></span>
       </a>
-
       <nav class="header-right">
         <a href="index.html" class="nav-link">Home</a>
         <a href="illustrations.html" class="nav-link">Illustrations</a>
         <a href="contact.html" class="nav-link">Let's Connect</a>
         <a href="https://ajdesignb.github.io/AJ-Github/" target="_blank" rel="noopener" class="nav-link"><img src="GhubL.png" alt="" class="nav-icon" />GitHub</a>
-
-        <button id="theme-toggle" class="theme-toggle" type="button"
-                aria-label="Switch to light mode" aria-pressed="false" title="Toggle light / dark">
-          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"/>
-            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>
-          </svg>
-          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
-          </svg>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="false" title="Toggle light / dark">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
         </button>
       </nav>
     </header>
 
-    <!-- Main content with p5 canvas centered -->
-    <main class="canvas-section">
-      <div class="canvas-frame">
-        <!-- p5 will inject the <canvas> element here -->
+    <main class="b-main">
+      <!-- ── HERO: the swing you can try ── -->
+      <div class="b-wrap b-hero-block">
+        <h1 id="b-title" class="b-h1 b-in" style="--i:0">Balancing<br />Connections<span class="sl">//</span></h1>
+        <section class="b-hero" aria-labelledby="b-title">
+          <div>
+            <p class="b-sub b-in" style="--i:1">A three-seat swing that only balances when strangers sit down together, with a screen in the middle that gives them something to talk about.</p>
+            <div class="b-actions b-in" style="--i:2">
+              <a class="b-btn" href="#b-research" data-cursor="eye">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v11M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Read the case study
+              </a>
+              <a class="b-btn ghost" href="balancing-cs/Balancing-Connections-case-study.pdf" target="_blank" rel="noopener" data-cursor="read">
+                <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z"/><path d="M6.5 8h4M6.5 10.5h4"/></svg>
+                Project deck (PDF)
+              </a>
+            </div>
+          </div>
+
+          <div class="b-in" style="--i:2">
+            <div class="b-swing" id="b-swing">
+              <svg viewBox="0 0 560 560" role="group" aria-label="Interactive model of the balancing swing. Tap all three seats to balance it.">
+                <defs>
+                  <radialGradient id="b-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFD166" stop-opacity=".9"/><stop offset="1" stop-color="#FFD166" stop-opacity="0"/></radialGradient>
+                </defs>
+                <ellipse class="b-shadow" cx="280" cy="520" rx="190" ry="22"/>
+                <g id="b-tilt">
+                  <!-- lamp -->
+                  <circle class="bulb-glow" cx="280" cy="30" r="46" fill="url(#b-glow)"/>
+                  <circle class="bulb" cx="280" cy="30" r="14"/>
+                  <rect x="270" y="40" width="20" height="10" rx="3" fill="var(--frame)"/>
+                  <!-- screen -->
+                  <rect x="110" y="50" width="340" height="170" rx="32" fill="var(--frame)"/>
+                  <rect class="screen-fill" x="124" y="64" width="312" height="142" rx="22"/>
+                  <g class="scr-idle">
+                    <text class="scr-qq" x="280" y="140" text-anchor="middle">??</text>
+                    <text class="scr-sub" x="280" y="174" text-anchor="middle">Three seats. Three strangers.</text>
+                  </g>
+                  <text class="scr-q" id="b-q" x="280" y="135" text-anchor="middle" aria-live="polite">What do you miss most about home (besides family)?</text>
+                  <!-- pole -->
+                  <rect x="266" y="218" width="28" height="182" rx="12" fill="var(--frame)"/>
+                  <rect x="272" y="224" width="6" height="168" rx="3" fill="#fff" opacity=".18"/>
+                  <!-- arms -->
+                  <path d="M168 392C138 378 112 360 98 336" class="arm"/>
+                  <path d="M392 392C420 380 444 366 460 350" class="arm"/>
+                  <!-- platform -->
+                  <ellipse cx="280" cy="404" rx="150" ry="50" fill="var(--frame)"/>
+                  <ellipse cx="280" cy="392" rx="150" ry="50" fill="#0A47FF"/>
+                  <ellipse cx="280" cy="392" rx="112" ry="36" fill="#3D6BFF"/>
+                  <ellipse cx="280" cy="392" rx="40" ry="13" fill="var(--frame)"/>
+                  <path d="M280 442v26" class="arm"/>
+                  <g class="seat" data-seat="0" role="button" tabindex="0" aria-pressed="false" aria-label="Seat 1, empty">
+                    <ellipse class="seat-hit" cx="92" cy="290" rx="70" ry="74" fill="transparent"/>
+                    <ellipse cx="92" cy="329" rx="60" ry="20" fill="#C2461A"/>
+                    <ellipse class="seat-top" cx="92" cy="320" rx="60" ry="20" fill="#FF6B2C"/>
+                    <ellipse cx="78" cy="315" rx="26" ry="6" fill="#fff" opacity=".28"/>
+                    <g class="nudge">
+                      <circle class="nudge-ring" cx="92" cy="274" r="24"/>
+                      <circle class="nudge-dot" cx="92" cy="274" r="24"/>
+                      <path d="M92 264v20M82 274h20" class="nudge-plus"/>
+                    </g>
+                    <g class="person">
+                      <rect x="75" y="312" width="14" height="34" rx="7" fill="#6E94FF"/>
+                      <rect x="95" y="312" width="14" height="34" rx="7" fill="#6E94FF"/>
+                      <rect x="71" y="254" width="42" height="62" rx="18" fill="var(--frame)"/>
+                      <g class="arm-l"><rect x="62" y="262" width="11" height="38" rx="5.5" fill="var(--frame)" transform="rotate(14 68 262)"/></g>
+                      <g class="arm-r"><rect x="111" y="262" width="11" height="38" rx="5.5" fill="var(--frame)" transform="rotate(-14 116 262)"/></g>
+                      <g class="head"><circle cx="92" cy="236" r="17" fill="#F2C29B"/>
+                      <path d="M75 236a17 17 0 0 1 34 0v4c-6-7-16-9-24-6-5 2-8 5-10 9z" fill="#2B1B14"/></g>
+                    <g class="bubble" style="transform-origin:64px 202px">
+                      <rect x="4" y="162" width="76" height="40" rx="20" class="bubble-bg"/>
+                      <path d="M56 200l0 12 8-12z" class="bubble-bg"/>
+                      <circle class="dot" cx="26" cy="182" r="5"/><circle class="dot" cx="42" cy="182" r="5"/><circle class="dot" cx="58" cy="182" r="5"/>
+                    </g>
+                  </g>
+                  </g>
+                  <g class="seat" data-seat="1" role="button" tabindex="0" aria-pressed="false" aria-label="Seat 2, empty">
+                    <ellipse class="seat-hit" cx="468" cy="306" rx="70" ry="74" fill="transparent"/>
+                    <ellipse cx="468" cy="345" rx="60" ry="20" fill="#3E62D2"/>
+                    <ellipse class="seat-top" cx="468" cy="336" rx="60" ry="20" fill="#6E94FF"/>
+                    <ellipse cx="454" cy="331" rx="26" ry="6" fill="#fff" opacity=".28"/>
+                    <g class="nudge">
+                      <circle class="nudge-ring" cx="468" cy="290" r="24"/>
+                      <circle class="nudge-dot" cx="468" cy="290" r="24"/>
+                      <path d="M468 280v20M458 290h20" class="nudge-plus"/>
+                    </g>
+                    <g class="person">
+                      <rect x="451" y="328" width="14" height="34" rx="7" fill="var(--frame)"/>
+                      <rect x="471" y="328" width="14" height="34" rx="7" fill="var(--frame)"/>
+                      <rect x="447" y="270" width="42" height="62" rx="18" fill="#FF6B2C"/>
+                      <g class="arm-l"><rect x="438" y="278" width="11" height="38" rx="5.5" fill="#FF6B2C" transform="rotate(14 444 278)"/></g>
+                      <g class="arm-r"><rect x="487" y="278" width="11" height="38" rx="5.5" fill="#FF6B2C" transform="rotate(-14 492 278)"/></g>
+                      <g class="head"><circle cx="468" cy="252" r="17" fill="#8D5A3B"/>
+                      <path d="M451 252a17 17 0 0 1 34 0v4c-6-7-16-9-24-6-5 2-8 5-10 9z" fill="#161212"/></g>
+                    <g class="bubble" style="transform-origin:496px 218px">
+                      <rect x="480" y="178" width="76" height="40" rx="20" class="bubble-bg"/>
+                      <path d="M488 216l8 12 8-12z" class="bubble-bg"/>
+                      <circle class="dot" cx="502" cy="198" r="5"/><circle class="dot" cx="518" cy="198" r="5"/><circle class="dot" cx="534" cy="198" r="5"/>
+                    </g>
+                  </g>
+                  </g>
+                  <g class="seat" data-seat="2" role="button" tabindex="0" aria-pressed="false" aria-label="Seat 3, empty">
+                    <ellipse class="seat-hit" cx="280" cy="440" rx="70" ry="74" fill="transparent"/>
+                    <ellipse cx="280" cy="479" rx="60" ry="20" fill="#C99A2B"/>
+                    <ellipse class="seat-top" cx="280" cy="470" rx="60" ry="20" fill="#FFD166"/>
+                    <ellipse cx="266" cy="465" rx="26" ry="6" fill="#fff" opacity=".28"/>
+                    <g class="nudge">
+                      <circle class="nudge-ring" cx="280" cy="424" r="24"/>
+                      <circle class="nudge-dot" cx="280" cy="424" r="24"/>
+                      <path d="M280 414v20M270 424h20" class="nudge-plus"/>
+                    </g>
+                    <g class="person">
+                      <rect x="263" y="462" width="14" height="34" rx="7" fill="var(--frame)"/>
+                      <rect x="283" y="462" width="14" height="34" rx="7" fill="var(--frame)"/>
+                      <rect x="259" y="404" width="42" height="62" rx="18" fill="#0A47FF"/>
+                      <g class="arm-l"><rect x="250" y="412" width="11" height="38" rx="5.5" fill="#0A47FF" transform="rotate(14 256 412)"/></g>
+                      <g class="arm-r"><rect x="299" y="412" width="11" height="38" rx="5.5" fill="#0A47FF" transform="rotate(-14 304 412)"/></g>
+                      <g class="head"><circle cx="280" cy="386" r="17" fill="#C68B5E"/>
+                      <path d="M263 386a17 17 0 0 1 34 0v4c-6-7-16-9-24-6-5 2-8 5-10 9z" fill="#3A2418"/><circle cx="280" cy="366" r="8" fill="#3A2418"/></g>
+                    </g>
+                  <g class="bubble" style="transform-origin:332px 356px">
+                      <rect x="316" y="316" width="76" height="40" rx="20" class="bubble-bg"/>
+                      <path d="M324 354l8 12 8-12z" class="bubble-bg"/>
+                      <circle class="dot" cx="338" cy="336" r="5"/><circle class="dot" cx="354" cy="336" r="5"/><circle class="dot" cx="370" cy="336" r="5"/>
+                    </g>
+                  </g>
+                  <g class="b-tip" aria-hidden="true">
+                    <rect x="2" y="168" width="150" height="40" rx="20" fill="var(--frame)"/>
+                    <path d="M70 206l10 12 10-12z" fill="var(--frame)"/>
+                    <text x="77" y="194" text-anchor="middle">Tap a seat</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+            <div class="b-prompt">
+              <p class="b-swing-hint" id="b-hint">Tap the seats. It only balances with <b>all three</b> taken.</p>
+              <button type="button" id="b-next">Another question</button>
+            </div>
+          </div>
+        </section>
+
+        <dl class="b-snap b-in" style="--i:3">
+          <div><dt>Role</dt><dd><b>Solo.</b> Research, interviews, concept, prototype, testing</dd></div>
+          <div><dt>Context</dt><dd>MA · Experiments in Interactivity, Project 1 (PLACE)</dd></div>
+          <div><dt>Space</dt><dd>Campus quads, Cal State East Bay</dd></div>
+          <div><dt>Tested with</dt><dd><b>4 international students</b>, after 2 in-depth interviews</dd></div>
+        </dl>
       </div>
+
+      <!-- ── PROBLEM ── -->
+      <section class="b-section" id="b-research">
+        <div class="b-wrap b-row">
+          <div>
+            <h2 class="b-h2">The quad is full. They’re still alone in it<span class="sl">//</span></h2>
+            <p class="b-pull">I don’t want to look like I’m just sitting alone.</p>
+            <p class="b-cap">Sharada, international student, on how she spends time between classes.</p>
+          </div>
+          <div class="b-prose">
+            <p>The brief: design an intervention that turns a public space into somewhere strangers actually meet. I picked the <strong>campus quads</strong>, the open lawns where students relax and pass time between classes.</p>
+            <p>They’re natural gathering spots, but most interactions there happen inside friend groups that already exist. For <strong>international students</strong>, that makes the quad feel closed. They sit alone, scroll their phones, or leave.</p>
+            <p>So the problem wasn’t a lack of space or people. It was the moment of <strong>walking up to a stranger</strong>, and nothing in the space making that easier.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── RESEARCH: empathy maps ── -->
+      <section class="b-section">
+        <div class="b-wrap">
+          <h2 class="b-h2">Two interviews, one pattern<span class="sl">//</span></h2>
+          <div class="b-prose"><p>I interviewed two international students about making friends on campus, where they spend free time, and what would get them to talk to someone new. I mapped what each one <strong>said, did, thought and felt</strong>.</p></div>
+          <div class="b-people" role="tablist" aria-label="Interviewee">
+            <button role="tab" id="t-sharada" aria-controls="p-sharada" aria-selected="true">Sharada</button>
+            <button role="tab" id="t-jatin" aria-controls="p-jatin" aria-selected="false" tabindex="-1">Jatin</button>
+          </div>
+          <div class="b-map-panel" id="p-sharada" role="tabpanel" aria-labelledby="t-sharada">
+            <div class="b-map">
+              <div class="says"><h4>Says</h4><ul><li>It’s hard to just walk up to someone and start talking.</li><li>I don’t want to look like I’m just sitting alone.</li><li>I’d join if it’s fun and quick.</li></ul></div>
+              <div><h4>Does</h4><ul><li>Sits in the library or quad between classes</li><li>Uses her phone to pass the time</li><li>Sticks to friends from the Indian student association</li></ul></div>
+              <div><h4>Thinks</h4><ul><li>Everyone already has their own group.</li><li>People are busy and don’t want to be bothered.</li><li>A shared activity would make it less scary to talk.</li></ul></div>
+              <div><h4>Feels</h4><ul><li>Lonely and hesitant in public spaces</li><li>Anxious about being judged for her accent or culture</li><li>Excited by playful, casual ways to connect</li></ul></div>
+            </div>
+          </div>
+          <div class="b-map-panel" id="p-jatin" role="tabpanel" aria-labelledby="t-jatin" hidden>
+            <div class="b-map">
+              <div class="says"><h4>Says</h4><ul><li>I usually just hang out with my friends or put headphones in.</li><li>The garden feels kind of dead unless there’s an event.</li><li>I’d try it if other people are already doing it.</li></ul></div>
+              <div><h4>Does</h4><ul><li>Sticks to his small group of friends</li><li>Keeps headphones on in public</li><li>Rarely talks to strangers</li></ul></div>
+              <div><h4>Thinks</h4><ul><li>It would be awkward to join if I’m the only one.</li><li>If it’s quick and fun, why not?</li><li>Games beat formal mixers for meeting people.</li></ul></div>
+              <div><h4>Feels</h4><ul><li>Comfortable in his existing bubble</li><li>Curious about playful experiences</li><li>Worried about looking “weird” alone</li></ul></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── PRESSURES ── -->
+      <section class="b-section">
+        <div class="b-wrap">
+          <div class="b-row" style="align-items:end">
+            <h2 class="b-h2">What pulls them in, what holds them back<span class="sl">//</span></h2>
+            <div class="b-prose"><p>From the interviews I sorted what <strong>promotes</strong> talking to strangers and what <strong>inhibits</strong> it. The design had to tip this balance.</p></div>
+          </div>
+          <div class="b-forces">
+            <div class="pull">
+              <h3>Pulls them in</h3>
+              <div class="b-chips">
+                <span class="b-chip">Something playful feels less intimidating</span>
+                <span class="b-chip">A shared activity to focus on</span>
+                <span class="b-chip">More casual ways to interact</span>
+                <span class="b-chip">Unique, but doesn’t take long</span>
+                <span class="b-chip">Familiar student clubs feel easier</span>
+              </div>
+            </div>
+            <svg class="b-fulcrum" viewBox="0 0 80 80" aria-hidden="true"><path d="M8 26h64M40 26v6M20 70 40 34l20 36z" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="push">
+              <h3>Holds them back</h3>
+              <div class="b-chips">
+                <span class="b-chip">Awkward to walk up and start talking</span>
+                <span class="b-chip">Everyone seems busy in their own groups</span>
+                <span class="b-chip">Feeling shy or anxious</span>
+                <span class="b-chip">Not wanting to look alone</span>
+                <span class="b-chip">No time between classes</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── INSIGHT + BEHAVIOR STATEMENT ── -->
+      <section class="b-section">
+        <div class="b-wrap">
+          <div class="b-row">
+            <h2 class="b-h2">They didn’t need a reason to talk. They needed an excuse<span class="sl">//</span></h2>
+            <div class="b-prose">
+              <p>Both interviewees wanted to meet people. What stopped them was the <strong>opening move</strong>: who starts, what to say, and how it looks to everyone else.</p>
+              <p>Jatin put it best: a shared game “levels the playing field.” Instead of worrying about language or culture, everyone’s just playing. So the job became <strong>designing the excuse</strong>.</p>
+            </div>
+          </div>
+          <div class="b-stamp">
+            <span class="b-sticker">#Behavior statement</span>
+            <p>When <b>international students</b> who are <b>new to campus and feel isolated</b> want to meet new people, they will <b>engage more readily in playful, low-pressure activities</b>, as measured by:</p>
+          </div>
+          <div class="b-measures">
+            <span class="b-sticker">observed conversations</span>
+            <span class="b-sticker" style="transform:rotate(3deg)">length of interaction</span>
+            <span class="b-sticker" style="transform:rotate(-2deg)">willingness to return</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── IDEAS EXPLORED ── -->
+      <section class="b-section">
+        <div class="b-wrap">
+          <h2 class="b-h2">Three ways to design the excuse<span class="sl">//</span></h2>
+          <div class="b-ideas">
+            <article class="b-idea">
+              <div class="n">01</div>
+              <h3 class="b-h3">A campus playground</h3>
+              <p>A festival-like fair of installations that give strangers a reason to play together and leave with a small shared memory.</p>
+              <span class="verdict no">Too big to test first</span>
+            </article>
+            <article class="b-idea">
+              <div class="n">02</div>
+              <h3 class="b-h3">Conversation dice</h3>
+              <p>Giant cloth dice with a prompt on every face, like “What food do you miss most from home?” Fun to roll, but you can roll them alone.</p>
+              <span class="verdict no">Doesn’t need a partner</span>
+            </article>
+            <article class="b-idea chosen">
+              <div class="n">03</div>
+              <h3 class="b-h3">A balancing swing</h3>
+              <p>Seats that only balance when everyone sits, plus prompts on a screen. Started as prompts on existing benches; balancing made it a shared task.</p>
+              <span class="verdict yes">Prototyped</span>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── WHY THE SWING ── -->
+      <section class="b-section">
+        <div class="b-wrap b-row">
+          <div>
+            <h2 class="b-h2">From a bench to a swing<span class="sl">//</span></h2>
+            <div class="b-why">
+              <div>
+                <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 24h28M20 24v-4M12 34l8-10 8 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <p><b>Balance needs everyone.</b> The swing only levels out when all three seats are taken, so sitting down next to a stranger isn’t awkward. It’s the point.</p>
+              </div>
+              <div>
+                <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="9" width="30" height="18" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 16a3 3 0 1 1 3 3v2M20 24v.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                <p><b>The screen answers “what do I say?”</b> A question in the middle gives everyone the same opening line, so nobody has to be the one who starts.</p>
+              </div>
+              <div>
+                <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="3"/><path d="M20 12v8l5 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                <p><b>Short by design.</b> A few minutes between classes, no sign-up, no commitment. Exactly what Sharada and Jatin asked for.</p>
+              </div>
+            </div>
+          </div>
+          <figure style="margin:0">
+            <span class="b-sketch bench" role="img" aria-label="Hand sketch: the first idea, a park bench with a lit sign asking “What food do you miss most from home?”" style="max-width:420px;margin:0 auto"></span>
+            <figcaption class="b-cap" style="text-align:center">The first sketch: prompts on an existing bench. Talking was optional, so I added balance.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- ── HYPOTHESIS ── -->
+      <section class="b-section">
+        <div class="b-wrap">
+          <div class="b-stamp" style="transform:rotate(1.6deg)">
+            <span class="b-sticker">#Hypothesis</span>
+            <p>If students have a <b>playful, shared focus activity</b>, they’ll be <b>more likely to talk to strangers</b>. If the questions are light and engaging, they’ll <b>stay longer</b> and <b>come back</b> to try new ones.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── THE TEST ── -->
+      <section class="b-section">
+        <div class="b-wrap">
+          <div class="b-row">
+            <h2 class="b-h2">Testing it before building it<span class="sl">//</span></h2>
+            <div class="b-prose">
+              <p>I built a <strong>low-fidelity miniature</strong>: a sketch model of the swing with printed question cards standing in for the screen. Then I sat <strong>four international students</strong> (Sharada, Jatin, Daniela and Rida) around it, introduced the idea, and asked icebreakers while they engaged with the model.</p>
+              <p>I tested <strong>two sets of questions</strong>, funny and slightly personal, to see which one actually started a conversation, and took observation notes plus short interviews after.</p>
+            </div>
+          </div>
+          <p class="b-drag-hint">Drag the cards around to read the ones underneath.</p>
+          <div class="b-decks" style="margin-top:20px">
+            <div class="b-deck funny">
+              <h3 class="b-h3">Set A: funny</h3>
+              <p class="b-cap">Built to break the ice</p>
+              <div class="b-pile">
+                <div class="b-qwrap"><div class="b-qcard">If animals could talk, which one would be the sassiest?<span>Funny</span></div></div>
+                <div class="b-qwrap"><div class="b-qcard">What’s the strangest food combination you secretly love?<span>Funny</span></div></div>
+                <div class="b-qwrap"><div class="b-qcard">If your life had a laugh track, when would it have played today?<span>Funny</span></div></div>
+              </div>
+            </div>
+            <div class="b-deck personal">
+              <h3 class="b-h3">Set B: slightly personal</h3>
+              <p class="b-cap">Built to keep it going</p>
+              <div class="b-pile">
+                <div class="b-qwrap"><div class="b-qcard">What’s one thing you were nervous about before coming here, and how did it turn out?<span>Personal</span></div></div>
+                <div class="b-qwrap"><div class="b-qcard">If you could teach me one phrase from your language, what would it be?<span>Personal</span></div></div>
+                <div class="b-qwrap"><div class="b-qcard">What do you miss most about home (besides family)?<span>Personal</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── RESULTS ── -->
+      <section class="b-section">
+        <div class="b-wrap">
+          <h2 class="b-h2">Funny opened the door. Personal kept it open<span class="sl">//</span></h2>
+          <div class="b-nums">
+            <div><b>4/4</b><span>talked naturally within minutes</span></div>
+            <div><b>0</b><span>reported discomfort or awkwardness</span></div>
+            <div><b>1</b><span>pair kept talking and made plans to meet again</span></div>
+            <div><b>2</b><span>question sets compared</span></div>
+          </div>
+          <ul class="b-findings">
+            <li><b>The swing itself was the first topic.</b> Its unusual shape gave people something to ask about before any prompt.</li>
+            <li><b>Funny questions broke the tension</b> and got people laughing. Light humor worked across cultures better than neutral or deep questions.</li>
+            <li><b>Personal but relatable prompts</b>, like “What do you miss most from home?”, led to longer, deeper exchanges.</li>
+            <li><b>They didn’t need more questions.</b> Participants picked a few and the conversation carried itself.</li>
+          </ul>
+          <div class="b-words" aria-label="How participants described it">
+            <span class="b-sticker">“wholesome”</span>
+            <span class="b-sticker">“fun”</span>
+            <span class="b-sticker">“refreshing”</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── LIMITS + NEXT ── -->
+      <section class="b-section">
+        <div class="b-wrap">
+          <h2 class="b-h2">What this test couldn’t tell me<span class="sl">//</span></h2>
+          <div class="b-two">
+            <div>
+              <h3 class="b-h3">Honest limits</h3>
+              <ul class="b-list hot">
+                <li><b>The balancing wasn’t real.</b> A sketch model couldn’t test whether physically cooperating changes the conversation.</li>
+                <li><b>Four people is a small group.</b> A bigger, more mixed group could behave differently.</li>
+                <li><b>No screen yet.</b> Printed cards can’t show whether animation or timing pulls people in.</li>
+                <li><b>Upkeep.</b> In a real deployment, someone has to maintain it and refresh questions.</li>
+              </ul>
+            </div>
+            <div>
+              <h3 class="b-h3">What I’d do next</h3>
+              <ul class="b-list">
+                <li><b>Build a working swing</b> to test the physical, cooperative part.</li>
+                <li><b>A digital screen</b> that randomizes and updates prompts.</li>
+                <li><b>Let students add questions</b> through a QR code, so the content stays theirs.</li>
+                <li><b>Take it beyond campus</b> to parks, libraries or transit hubs, and partner with student clubs on pop-up “Playgrounds for Connection.”</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="b-section b-close">
+        <div class="b-wrap b-row">
+          <div>
+            <h2 class="b-h2">What I took from it<span class="sl">//</span></h2>
+          </div>
+          <div class="b-prose">
+            <p>The interesting design problem wasn’t the swing. It was the <strong>first ten seconds</strong>. Once people had a shared task and a shared question, the rest happened on its own.</p>
+            <p>I’d still ask whether a swing is the best form. A game, furniture or public art might do the same job, and the open question is the one that matters most: <strong>do these small moments turn into real friendships?</strong></p>
+            <div class="b-actions" style="margin-top:28px">
+              <a class="b-btn" href="#b-title" data-cursor="play">Try the swing again</a>
+              <a class="b-btn ghost" href="balancing-cs/Balancing-Connections-case-study.pdf" target="_blank" rel="noopener" data-cursor="read">Project deck (PDF)</a>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
-    <!-- ===== FOOTER · signed-off ledger ===== -->
     <footer class="footer footer-b">
       <p class="footer-b-tag">made with too MUCH coffee &amp; p5.js in the bay <span class="cup">☕</span></p>
-
       <div class="footer-b-row">
         <span class="footer-b-loc">SAN JOSE, CA</span>
         <span class="footer-b-sep">—</span>
@@ -90,17 +470,19 @@
           <a href="Aashi_Jain_Resume.pdf" download><span class="dl-arrow">↓</span> Resume</a>
         </span>
       </div>
-
       <p class="footer-b-legal">© 2026 Aashi Jain — all rights (and a few wrongs) reserved</p>
     </footer>
 
-    <!-- header clock widget -->
+    <div id="b-cursor-layer" aria-hidden="true"></div>
+
     <script src="clock.js?v=1"></script>
-    <!-- p5 library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
-    <!-- daredevil sketch -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/Draggable.min.js"></script>
     <script src="theme.js?v=1"></script>
     <script src="cursor.js?v=1"></script>
-    <script src="balancingconnections.js?v=viewport5"></script>
+    <script src="karigar-cs/cursor-grab.js?v=1"></script>
+    <script src="balancing-cs/balancing-cs.js?v=5"></script>
   </body>
 </html>
