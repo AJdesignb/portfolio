@@ -552,50 +552,8 @@ function drawCustomCursor() {
   // Only folders with a working link show an action label
   if (dblueHover)  label = "PLAY";
 
-  // Draw cursor
-  // Draw cursor
-  push();
-  let cursorSize = label ? 70 * scaleFactor : 60 * scaleFactor;
-
-  stroke(248, 244, 236);
-  strokeWeight(2);
-  fill(0);
-  circle(mouseX, mouseY, cursorSize);
-
-  if (label) {
-    // Folder hover label
-    noStroke();
-    textFont(fontB);
-    textSize(18 * scaleFactor);
-    textAlign(CENTER, CENTER);
-    fill(248, 244, 236);
-    text(label, mouseX, mouseY);
-
-  } else if (scrollDirection === "down") {
-    // Down arrow
-    stroke(248, 244, 236);
-    strokeWeight(2 * scaleFactor);
-    let a = 7 * scaleFactor;
-    line(mouseX, mouseY - a, mouseX, mouseY + a);         // vertical line
-    line(mouseX, mouseY + a, mouseX - a, mouseY);         // left leg
-    line(mouseX, mouseY + a, mouseX + a, mouseY);         // right leg
-
-  } else if (scrollDirection === "up") {
-    // Up arrow
-    stroke(248, 244, 236);
-    strokeWeight(2 * scaleFactor);
-    let a = 7 * scaleFactor;
-    line(mouseX, mouseY + a, mouseX, mouseY - a);         // vertical line
-    line(mouseX, mouseY - a, mouseX - a, mouseY);         // left leg
-    line(mouseX, mouseY - a, mouseX + a, mouseY);         // right leg
-  } else {
-    // idle: a little lime sparkle star
-    noStroke();
-    fill(234, 255, 151);
-    drawSparkle(mouseX, mouseY, 11 * scaleFactor, 3.6 * scaleFactor);
-  }
-
-  pop();
+  // Route to the shared cursor module (test copy).
+  drawPortfolioCursor(dblueHover ? "play" : "", mouseX, mouseY);
 }
 
 // 4-point sparkle (✦): outer points at r, concave inner points at innerR

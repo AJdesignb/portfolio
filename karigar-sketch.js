@@ -528,7 +528,7 @@ function draw() {
   pop(); // end scrolled content block
 
   // Cursor in screen space. Label it when hovering a button.
-  drawCustomCursor(playHover ? "PLAY" : (paperHover ? "READ" : null));
+  drawPortfolioCursor(playHover ? "play" : (paperHover ? "read" : ""), mouseX, mouseY);
 }
 
 function mousePressed() {

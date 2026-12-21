@@ -407,7 +407,7 @@ function draw() {
   pop(); // end scrolled content block
 
   // Cursor is drawn in SCREEN space (not scrolled) so it tracks the mouse.
-  drawCustomCursor();
+  drawPortfolioCursor("", mouseX, mouseY);
 }
 
 // Draw a full-width image at content-Y `y` (inside the translated/scrolled

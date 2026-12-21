@@ -142,6 +142,153 @@ function drawClouds(vis) {
   pop();
 }
 
+// ── Birdy fly-by ────────────────────────────────────────────────────────────
+// Called INSIDE the project-section translate block so the bird shares the
+// bars' coordinate space (perches on dividers, scrolls with them). `vis` is the
+// light-mode amount (same as clouds). Desktop + light mode + motion-on only.
+function updateAndDrawBird(vis) {
+  birdHitArea = null;
+  const active = !isMobile && !PREFERS_REDUCED_MOTION && vis > 0.5;
+  if (!active) { bird = null; return; }
+  if (!birdFrameA || !birdFrameA.width) return;
+
+  const now = millis();
+  const sf = scaleFactor;
+
+  // Spawn a new bird when it's time — on a divider that's CURRENTLY on screen,
+  // so it's always visible wherever the user is looking in the project section.
+  if (!bird) {
+    if (now < birdNextAt) return;
+    const n = projectList().length;
+    const cnv = (typeof drawingContext !== "undefined") ? drawingContext.canvas : null;
+    const canvasPageTop = cnv ? (cnv.getBoundingClientRect().top + (window.scrollY || 0)) : 0;
+    const scrollY = window.scrollY || 0;
+    const vh = window.innerHeight || height;
+    const offsetY = (contentPush || 0) + 20 * scaleFactor;   // projectsBaseOffset
+    // Which dividers (0..N) are inside the viewport right now?
+    const onScreen = [];
+    for (let i = 0; i <= n; i++) {
+      const pageY = canvasPageTop + (BAR_TOP + BAR_H * i) * scaleFactor + offsetY;
+      if (pageY > scrollY + 80 && pageY < scrollY + vh - 60) onScreen.push(i);
+    }
+    // If no divider is on screen (e.g. user is still at the hero), wait — don't
+    // spawn a bird the user can't see. It'll appear once they reach the projects.
+    if (onScreen.length === 0) return;
+    const dividerIndex = onScreen[Math.floor(random(0, onScreen.length))];
+    const perchYDesign = BAR_TOP + BAR_H * dividerIndex;    // divider design-y
+    const dir = birdDir;                       // this appearance's direction
+    birdDir = -birdDir;                         // alternate for next time
+    // Enter off the appropriate edge; perch in a band on the entry side so the
+    // fly-in is short and lands in view.
+    const startX = dir > 0 ? -BIRD_SIZE : 1600;
+    const perchXDesign = dir > 0 ? random(BAR_PADX + 120, 900)
+                                 : random(700, 1600 - BAR_PADX - 120 - BIRD_SIZE);
+    bird = {
+      state: "incoming",
+      dir,
+      x: startX,
+      y: perchYDesign,               // flies in roughly at the divider height
+      perchX: perchXDesign,
+      perchY: perchYDesign,
+      bob: random(TWO_PI),
+      flapT: now,
+      frame: 0,
+      perchStart: 0
+    };
+  }
+
+  // Advance flap frame.
+  if (now - bird.flapT > BIRD_FLAP_MS) { bird.frame ^= 1; bird.flapT = now; }
+
+  // State machine (dir: +1 = flying rightward, -1 = flying leftward).
+  const d = bird.dir;
+  if (bird.state === "incoming") {
+    bird.x += BIRD_FLY_SPEED * d;
+    bird.bob += BIRD_BOB_SPEED;
+    if ((d > 0 && bird.x >= bird.perchX) || (d < 0 && bird.x <= bird.perchX)) {
+      bird.x = bird.perchX;
+      bird.state = "perched";
+      bird.perchStart = now;
+    }
+  } else if (bird.state === "perched") {
+    bird.bob += BIRD_BOB_SPEED * 0.3;             // gentler bob while perched
+    if (now - bird.perchStart > BIRD_PERCH_MS) bird.state = "leaving";
+  } else if (bird.state === "leaving") {
+    bird.x += BIRD_FLY_SPEED * d;
+    bird.bob += BIRD_BOB_SPEED;
+    if ((d > 0 && bird.x > 1600 + BIRD_SIZE) || (d < 0 && bird.x < -BIRD_SIZE)) {
+      bird = null;
+      birdNextAt = now + random(BIRD_GAP_MIN_MS, BIRD_GAP_MAX_MS);
+      return;
+    }
+  }
+
+  // Flapping frames for every state; perched just bobs gently and slows flapping.
+  const perched = bird.state === "perched";
+  const dx = bird.x * sf;
+  const bob = Math.sin(bird.bob) * (perched ? BIRD_BOB_AMP * 0.25 : BIRD_BOB_AMP);
+  const drawY = bird.perchY - BIRD_SIZE + BIRD_SIZE * BIRD_BOTTOM_PAD + bob;  // feet on line
+  const dyScreen = drawY * sf;
+  const dsz = BIRD_SIZE * sf;
+
+  const frameImg = bird.frame === 0 ? birdFrameA : birdFrameB;
+  push();
+  imageMode(CORNER);
+  tint(255, 255 * vis);
+  if (bird.dir < 0) {
+    // Flying leftward → mirror horizontally so the bird faces its travel.
+    translate(dx + dsz, dyScreen);
+    scale(-1, 1);
+    image(frameImg, 0, 0, dsz, dsz);
+  } else {
+    image(frameImg, dx, dyScreen, dsz, dsz);
+  }
+  pop();
+
+  // Perched: expose a hit area and show the "Birdy Game?" label on hover.
+  if (perched) {
+    const offsetY = contentPush + (20 * sf);        // projectsBaseOffset
+    // Hit box hugs the bird's actual body (trim the transparent frame padding).
+    const padL = 0.242 * dsz, padR = 0.275 * dsz, padT = 0.275 * dsz, padB = 0.367 * dsz;
+    const bodyX = dx + padL;
+    const bodyY = dyScreen + padT + offsetY;
+    const bodyW = dsz - padL - padR;
+    const bodyH = dsz - padT - padB;
+    birdHitArea = { x: bodyX, y: bodyY, w: bodyW, h: bodyH };
+
+    const hovering = mouseX >= bodyX && mouseX <= bodyX + bodyW &&
+                     mouseY >= bodyY && mouseY <= bodyY + bodyH;
+    if (hovering) {
+      const label = "Birdy Game?";
+      const lx = dx + dsz / 2;
+      const ly = dyScreen + padT - 6 * sf;
+      push();
+      if (fontSuperDream) textFont(fontSuperDream);
+      textSize(30 * sf);
+      textAlign(CENTER, BOTTOM);
+      // Cream haze behind the text so it stays readable over dark background art:
+      // a soft cream pill, plus a cream glow on the text itself.
+      const tw = textWidth(label);
+      const padHx = 14 * sf, padHy = 8 * sf;
+      const boxW = tw + padHx * 2, boxH = 30 * sf + padHy * 2;
+      push();
+      drawingContext.save();
+      drawingContext.shadowColor = "rgba(244,240,231,0.95)";
+      drawingContext.shadowBlur = 18 * sf;
+      noStroke();
+      fill(244, 240, 231, 210 * vis);
+      rectMode(CENTER);
+      rect(lx, ly - (30 * sf) / 2, boxW, boxH, boxH / 2);
+      drawingContext.restore();
+      pop();
+      // Text (charcoal) on top.
+      fill(28, 26, 22, 255 * vis);
+      text(label, lx, ly);
+      pop();
+    }
+  }
+}
+
 // Custom cursor scroll-direction tracking (same system as the illustrations page)
 let lastScrollY = 0;
 let scrollDirection = "";
@@ -208,6 +355,34 @@ const daredevilLink = "daredevil.html";
 const printLink = "printproduction.html";
 const haywardsLink = "haywards.html";
 const karigarLink = "karigar.html";
+const birdyGameLink = "https://ajdesignb.github.io/AJ-Github/TheBirdyProject/index.html";
+
+// Respect the OS "reduce motion" setting for the playful birdy animation.
+const PREFERS_REDUCED_MOTION = !!(window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+// ── Birdy fly-by (home, desktop, light mode only) ──
+// A single bird occasionally flies in from the left, perches on a random
+// project divider, offers "Birdy Game?" on hover, then flies off and returns.
+let birdFrameA, birdFrameB;     // two flap frames (Birdy.png / BirdyThree.png)
+let fontSuperDream;             // label font
+let bird = null;                // active bird state (null when none on screen)
+let birdNextAt = 0;             // ms timestamp when the next bird may appear
+let birdDir = 1;                // alternates each appearance: 1 = L→R, -1 = R→L
+let birdHitArea = null;         // screen-space {x,y,w,h} for hover/click, or null
+
+// Tunables
+const BIRD_SIZE        = 200;   // design px: flying frame width (square 1080²)
+// Flying frames (Birdy/BirdyThree): art fills the middle of a 1080² image.
+const BIRD_BOTTOM_PAD  = 0.367; // transparent fraction below the feet (flying)
+
+const BIRD_FLAP_MS     = 180;   // ms per wing frame
+const BIRD_FLY_SPEED   = 3.2;   // design px/frame horizontal while flying
+const BIRD_BOB_AMP     = 10;    // design px vertical bob amplitude
+const BIRD_BOB_SPEED   = 0.12;  // bob phase increment/frame
+const BIRD_PERCH_MS    = 6000;  // how long it perches before flying off
+const BIRD_GAP_MIN_MS  = 9000;  // min delay between appearances
+const BIRD_GAP_MAX_MS  = 20000; // max delay between appearances
 
 // Per-project keyword-pill state, keyed by project id.
 // { reveal: 0..1 eased opacity/offset, open: latched bool }
@@ -291,6 +466,11 @@ function preload() {
   // Mobile hero wave art (two pieces).
   wbTopRight = loadImage("wb-topright.png", () => {}, () => {});
   wbBottom   = loadImage("wb-bottom.png", () => {}, () => {});
+
+  // Birdy fly-by assets.
+  birdFrameA = loadImage("Birdy.png", () => {}, () => {});
+  birdFrameB = loadImage("BirdyThree.png", () => {}, () => {});
+  fontSuperDream = loadFont("Super Dream.ttf");
 }
 
 function setup() {
@@ -341,6 +521,9 @@ function setup() {
   });
 
   if (!isMobile) noCursor(); // desktop draws a custom cursor; keep it on mobile
+
+  // First birdy appears a few seconds after load (then random gaps thereafter).
+  birdNextAt = millis() + 3500;
 
   // ── Mobile tap vs. scroll detection ──
   // A touch only counts as a tap (→ open project) if the finger barely moved
@@ -850,6 +1033,7 @@ function draw() {
   pop();
 
   drawProjectBars(contentPush + projectsBaseOffset); // all projects as editorial bars
+  updateAndDrawBird(themeBlend);                     // birdy fly-by (light mode: themeBlend→1)
   pop();
 
   let isHovering = false;
@@ -860,7 +1044,15 @@ function draw() {
       mouseX >= gamePreviewArea.x && mouseX <= gamePreviewArea.x + gamePreviewArea.w &&
       mouseY >= gamePreviewArea.y && mouseY <= gamePreviewArea.y + gamePreviewArea.h) {
     isHovering = true;
-    cursorLabel = "PLAY";
+    cursorLabel = "play";
+  }
+
+  // Perched birdy → play (triangle) cursor, since it opens the Birdy Game.
+  if (birdHitArea &&
+      mouseX >= birdHitArea.x && mouseX <= birdHitArea.x + birdHitArea.w &&
+      mouseY >= birdHitArea.y && mouseY <= birdHitArea.y + birdHitArea.h) {
+    isHovering = true;
+    cursorLabel = "play";
   }
 
   if (false && window.brandAreas) {
@@ -903,55 +1095,16 @@ function draw() {
   );
   pop();
 
-  // Custom cursor (same system as the illustrations page): "PLAY" over the game
-  // preview, "SEE" over other clickable areas, scroll arrows otherwise.
-  drawCustomCursor(cursorLabel || (isHovering ? "SEE" : ""));
+  // Shared cursor: play-triangle over games (Karigar preview, perched bird),
+  // eye over other clickable areas. Home passes the live-pointer position so the
+  // cursor tracks during wheel-scroll (in-flow canvas).
+  { const lc = liveCursor(); drawPortfolioCursor(cursorLabel || (isHovering ? "eye" : ""), lc.x, lc.y); }
 }
 
-function drawCustomCursor(label) {
-  push();
-  const cursorSize = label ? 70 * scaleFactor : 60 * scaleFactor;
-  // Live pointer position (follows the cursor during wheel-scroll too).
-  const lc = liveCursor();
-  const cx = lc.x, cy = lc.y;
+// (Custom cursor now lives in the shared cursor.js: drawPortfolioCursor.)
 
-  stroke(248, 244, 236);
-  strokeWeight(2);
-  fill(0);
-  circle(cx, cy, cursorSize);
-
-  if (label) {
-    noStroke();
-    textFont(fontB);
-    textSize(18 * scaleFactor);
-    textAlign(CENTER, CENTER);
-    fill(248, 244, 236);
-    text(label, cx, cy);
-  } else if (scrollDirection === "down") {
-    stroke(248, 244, 236);
-    strokeWeight(2 * scaleFactor);
-    const a = 7 * scaleFactor;
-    line(cx, cy - a, cx, cy + a);
-    line(cx, cy + a, cx - a, cy);
-    line(cx, cy + a, cx + a, cy);
-  } else if (scrollDirection === "up") {
-    stroke(248, 244, 236);
-    strokeWeight(2 * scaleFactor);
-    const a = 7 * scaleFactor;
-    line(cx, cy + a, cx, cy - a);
-    line(cx, cy - a, cx - a, cy);
-    line(cx, cy - a, cx + a, cy);
-  } else {
-    // idle: a little lime 4-point sparkle star, drawn as a vector (always renders)
-    noStroke();
-    fill(234, 255, 151);
-    drawSparkle(cx, cy, 11 * scaleFactor, 3.6 * scaleFactor);
-  }
-
-  pop();
-}
-
-// 4-point sparkle (✦): outer points at r, concave inner points at innerR
+// 4-point sparkle (✦): outer points at r, concave inner points at innerR.
+// Still used by drawStarOutline() for the decorative hero stars.
 function drawSparkle(cx, cy, r, innerR) {
   push();
   translate(cx, cy);
@@ -1986,6 +2139,13 @@ function mousePressed() {
   // Mobile taps are handled by the touchstart/touchend listeners (which can tell
   // a real tap from a scroll), so skip all canvas hit-testing here on mobile.
   if (isMobile) return;
+
+  // Perched birdy — opens the Birdy Game in a new tab (checked before bars).
+  if (birdHitArea &&
+      mouseX >= birdHitArea.x && mouseX <= birdHitArea.x + birdHitArea.w &&
+      mouseY >= birdHitArea.y && mouseY <= birdHitArea.y + birdHitArea.h) {
+    window.open(birdyGameLink, "_blank", "noopener,noreferrer"); return;
+  }
 
   // Karigar game preview — takes priority over the bar's page link; opens the
   // live game in a new tab.

@@ -309,7 +309,7 @@ function draw() {
   setSpacerHeight();
 
   // Cursor in SCREEN space (not scrolled).
-  drawCustomCursor();
+  drawPortfolioCursor("", mouseX, mouseY);
 }
 
 // ─── MOBILE DRAW ─────────────────────────────────────────────────────────────

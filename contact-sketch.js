@@ -371,7 +371,7 @@ function draw() {
   }
 
   // Custom cursor: "SEE" over clickable areas, scroll arrows / idle star otherwise
-  drawCustomCursor(isHovering ? "SEE" : "");
+  drawPortfolioCursor(isHovering ? "eye" : "", mouseX, mouseY);
 }
 
 // ─── MOBILE DRAW ─────────────────────────────────────────────────────────────
