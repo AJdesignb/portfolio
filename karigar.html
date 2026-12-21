@@ -2,45 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Aashi Portfolio – Karigar</title>
+    <title>kārigaṛ — case study · Aashi Jain</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <!-- Social / link preview -->
-    <meta name="description" content="Karigar — a pass-and-play card game about the crafts of India. MA thesis in Interaction Design & Interactive Art by Aashi Jain." />
-    <meta property="og:title" content="Karigar — a card game about the crafts of India" />
-    <meta property="og:description" content="What the hands remember, the world must not forget. A pass-and-play card game. MA thesis by Aashi Jain." />
+    <meta name="description" content="kārigaṛ — a pass-and-play card game about the crafts of India. How a craft marketplace became a game. MA thesis by Aashi Jain." />
+    <meta property="og:title" content="kārigaṛ — a card game about the crafts of India" />
+    <meta property="og:description" content="I set out to build a store for India's craftspeople. Testing showed most people had never heard of the crafts. So I made a game." />
     <meta property="og:image" content="karigar-img/karigar-card.png" />
-    <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Karigar — a card game about the crafts of India" />
-    <meta name="twitter:description" content="What the hands remember, the world must not forget. A pass-and-play card game. MA thesis by Aashi Jain." />
-    <meta name="twitter:image" content="karigar-img/karigar-card.png" />
 
+    <script>document.documentElement.classList.add("js");</script>
+    <link rel="preload" href="karigar-cs/fonts/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css?v=clock1" />
     <link rel="stylesheet" href="theme.css?v=3" />
-    <!-- Karigar viewport-canvas layout: fixed p5 canvas sits behind header/footer,
-         an invisible spacer (injected by the sketch) gives the page its scroll height. -->
-    <style>
-      html, body { margin: 0; }
-      .site-header { position: relative; z-index: 2; background: #F8F4EC; }
-      .footer { position: relative; z-index: 2; }
-
-      canvas.p5Canvas {
-        position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
-        width: 100vw !important;
-        height: 100vh !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-        visibility: visible !important;
-        z-index: 0 !important;
-        display: block !important;
-      }
-    </style>
+    <link rel="stylesheet" href="karigar-cs/karigar-cs.css?v=15" />
   </head>
-  <body data-theme="dark">
-    <!-- Top bar -->
+  <body class="k-cs" data-theme="dark">
     <header class="site-header">
       <a href="index.html" class="clock-widget" aria-label="Home — local time">
         <svg class="clock-home" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -50,15 +26,12 @@
         <span class="clock-time" data-clock-time>--:--:--</span>
         <span class="clock-city" data-clock-city></span>
       </a>
-
       <nav class="header-right">
         <a href="index.html" class="nav-link">Home</a>
         <a href="illustrations.html" class="nav-link">Illustrations</a>
         <a href="contact.html" class="nav-link">Let's Connect</a>
         <a href="https://ajdesignb.github.io/AJ-Github/" target="_blank" rel="noopener" class="nav-link"><img src="GhubL.png" alt="" class="nav-icon" />GitHub</a>
-
-        <button id="theme-toggle" class="theme-toggle" type="button"
-                aria-label="Switch to light mode" aria-pressed="false" title="Toggle light / dark">
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="false" title="Toggle light / dark">
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4"/>
             <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>
@@ -70,17 +43,333 @@
       </nav>
     </header>
 
-    <!-- Main content with p5 canvas centered -->
-    <main class="canvas-section">
-      <div class="canvas-frame">
-        <!-- p5 will inject the <canvas> element here -->
+    <main class="k-main">
+      <div class="k-toran" aria-hidden="true"><svg class="k-toran-tile" viewBox="0 0 354 196" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g class="flap" style="--i:0"><path d="M2 48H48V136Q48 150 25.0 162Q2 150 2 136Z" fill="#6B1424" stroke="#3A0B14" stroke-width="1.5"/><path d="M7 58H43V134Q43 146 25.0 154Q7 146 7 134Z" fill="none" stroke="#FBF3E2" stroke-width="1.1" stroke-dasharray="3 2.5"/><path d="M25.0 138C23.0 110 27.0 90 25.0 78" stroke="#C9932A" stroke-width="1.6" fill="none"/><path d="M25.0 120Q15.0 110 12.0 118Q18.0 123 25.0 120Z" fill="#C9932A"/><path d="M25.0 104Q35.0 94 38.0 102Q32.0 107 25.0 104Z" fill="#C9932A"/><path d="M25.0 88Q15.0 78 12.0 86Q18.0 91 25.0 88Z" fill="#C9932A"/><ellipse cx="25.0" cy="68.8" rx="2.9" ry="4.7" transform="rotate(0 25.0 68.8)" fill="#D98A9A"/><ellipse cx="29.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(60 29.5 71.4)" fill="#D98A9A"/><ellipse cx="29.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(120 29.5 76.6)" fill="#D98A9A"/><ellipse cx="25.0" cy="79.2" rx="2.9" ry="4.7" transform="rotate(180 25.0 79.2)" fill="#D98A9A"/><ellipse cx="20.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(240 20.5 76.6)" fill="#D98A9A"/><ellipse cx="20.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(300 20.5 71.4)" fill="#D98A9A"/><circle cx="25.0" cy="74.0" r="2.9" fill="#C9932A"/><circle cx="13.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="12.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="37.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="36.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="25.0" cy="146.0" r="3.6" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="23.9" cy="144.9" r="1.1" fill="#FFFFFF"/><g class="tassel" style="--i:0"><line x1="25.0" y1="162" x2="25.0" y2="176" stroke="#C9932A" stroke-width="1.5"/><path d="M21.0 176H29.0L31.0 190H19.0Z" fill="#D98A9A" stroke="#3A0B14" stroke-width="1"/><circle cx="25.0" cy="175" r="3" fill="#C9932A"/></g></g><g class="flap" style="--i:1"><path d="M52 48H98V136Q98 150 75.0 162Q52 150 52 136Z" fill="#4F5B2A" stroke="#3A0B14" stroke-width="1.5"/><path d="M57 58H93V134Q93 146 75.0 154Q57 146 57 134Z" fill="none" stroke="#FBF3E2" stroke-width="1.1" stroke-dasharray="3 2.5"/><path d="M75.0 138C73.0 110 77.0 90 75.0 78" stroke="#D98A9A" stroke-width="1.6" fill="none"/><path d="M75.0 120Q65.0 110 62.0 118Q68.0 123 75.0 120Z" fill="#D98A9A"/><path d="M75.0 104Q85.0 94 88.0 102Q82.0 107 75.0 104Z" fill="#D98A9A"/><path d="M75.0 88Q65.0 78 62.0 86Q68.0 91 75.0 88Z" fill="#D98A9A"/><ellipse cx="75.0" cy="68.8" rx="2.9" ry="4.7" transform="rotate(0 75.0 68.8)" fill="#C9932A"/><ellipse cx="79.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(60 79.5 71.4)" fill="#C9932A"/><ellipse cx="79.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(120 79.5 76.6)" fill="#C9932A"/><ellipse cx="75.0" cy="79.2" rx="2.9" ry="4.7" transform="rotate(180 75.0 79.2)" fill="#C9932A"/><ellipse cx="70.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(240 70.5 76.6)" fill="#C9932A"/><ellipse cx="70.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(300 70.5 71.4)" fill="#C9932A"/><circle cx="75.0" cy="74.0" r="2.9" fill="#D98A9A"/><circle cx="63.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="62.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="87.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="86.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="75.0" cy="146.0" r="3.6" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="73.9" cy="144.9" r="1.1" fill="#FFFFFF"/><g class="tassel" style="--i:1"><line x1="75.0" y1="162" x2="75.0" y2="176" stroke="#C9932A" stroke-width="1.5"/><path d="M71.0 176H79.0L81.0 190H69.0Z" fill="#C9932A" stroke="#3A0B14" stroke-width="1"/><circle cx="75.0" cy="175" r="3" fill="#C9932A"/></g></g><g class="flap" style="--i:2"><path d="M102 48H148V136Q148 150 125.0 162Q102 150 102 136Z" fill="#C9932A" stroke="#3A0B14" stroke-width="1.5"/><path d="M107 58H143V134Q143 146 125.0 154Q107 146 107 134Z" fill="none" stroke="#FBF3E2" stroke-width="1.1" stroke-dasharray="3 2.5"/><path d="M125.0 138C123.0 110 127.0 90 125.0 78" stroke="#4F5B2A" stroke-width="1.6" fill="none"/><path d="M125.0 120Q115.0 110 112.0 118Q118.0 123 125.0 120Z" fill="#4F5B2A"/><path d="M125.0 104Q135.0 94 138.0 102Q132.0 107 125.0 104Z" fill="#4F5B2A"/><path d="M125.0 88Q115.0 78 112.0 86Q118.0 91 125.0 88Z" fill="#4F5B2A"/><ellipse cx="125.0" cy="68.8" rx="2.9" ry="4.7" transform="rotate(0 125.0 68.8)" fill="#6B1424"/><ellipse cx="129.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(60 129.5 71.4)" fill="#6B1424"/><ellipse cx="129.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(120 129.5 76.6)" fill="#6B1424"/><ellipse cx="125.0" cy="79.2" rx="2.9" ry="4.7" transform="rotate(180 125.0 79.2)" fill="#6B1424"/><ellipse cx="120.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(240 120.5 76.6)" fill="#6B1424"/><ellipse cx="120.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(300 120.5 71.4)" fill="#6B1424"/><circle cx="125.0" cy="74.0" r="2.9" fill="#4F5B2A"/><circle cx="113.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="112.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="137.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="136.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="125.0" cy="146.0" r="3.6" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="123.9" cy="144.9" r="1.1" fill="#FFFFFF"/><g class="tassel" style="--i:2"><line x1="125.0" y1="162" x2="125.0" y2="176" stroke="#C9932A" stroke-width="1.5"/><path d="M121.0 176H129.0L131.0 190H119.0Z" fill="#6B1424" stroke="#3A0B14" stroke-width="1"/><circle cx="125.0" cy="175" r="3" fill="#C9932A"/></g></g><g class="flap" style="--i:3"><path d="M152 48H198V136Q198 150 175.0 162Q152 150 152 136Z" fill="#2B2440" stroke="#3A0B14" stroke-width="1.5"/><path d="M157 58H193V134Q193 146 175.0 154Q157 146 157 134Z" fill="none" stroke="#FBF3E2" stroke-width="1.1" stroke-dasharray="3 2.5"/><path d="M175.0 138C173.0 110 177.0 90 175.0 78" stroke="#C9932A" stroke-width="1.6" fill="none"/><path d="M175.0 120Q165.0 110 162.0 118Q168.0 123 175.0 120Z" fill="#C9932A"/><path d="M175.0 104Q185.0 94 188.0 102Q182.0 107 175.0 104Z" fill="#C9932A"/><path d="M175.0 88Q165.0 78 162.0 86Q168.0 91 175.0 88Z" fill="#C9932A"/><ellipse cx="175.0" cy="68.8" rx="2.9" ry="4.7" transform="rotate(0 175.0 68.8)" fill="#D98A9A"/><ellipse cx="179.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(60 179.5 71.4)" fill="#D98A9A"/><ellipse cx="179.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(120 179.5 76.6)" fill="#D98A9A"/><ellipse cx="175.0" cy="79.2" rx="2.9" ry="4.7" transform="rotate(180 175.0 79.2)" fill="#D98A9A"/><ellipse cx="170.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(240 170.5 76.6)" fill="#D98A9A"/><ellipse cx="170.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(300 170.5 71.4)" fill="#D98A9A"/><circle cx="175.0" cy="74.0" r="2.9" fill="#C9932A"/><circle cx="163.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="162.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="187.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="186.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="175.0" cy="146.0" r="3.6" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="173.9" cy="144.9" r="1.1" fill="#FFFFFF"/><g class="tassel" style="--i:3"><line x1="175.0" y1="162" x2="175.0" y2="176" stroke="#C9932A" stroke-width="1.5"/><path d="M171.0 176H179.0L181.0 190H169.0Z" fill="#D98A9A" stroke="#3A0B14" stroke-width="1"/><circle cx="175.0" cy="175" r="3" fill="#C9932A"/></g></g><g class="flap" style="--i:4"><path d="M202 48H248V136Q248 150 225.0 162Q202 150 202 136Z" fill="#6B1424" stroke="#3A0B14" stroke-width="1.5"/><path d="M207 58H243V134Q243 146 225.0 154Q207 146 207 134Z" fill="none" stroke="#FBF3E2" stroke-width="1.1" stroke-dasharray="3 2.5"/><path d="M225.0 138C223.0 110 227.0 90 225.0 78" stroke="#9AA6DE" stroke-width="1.6" fill="none"/><path d="M225.0 120Q215.0 110 212.0 118Q218.0 123 225.0 120Z" fill="#9AA6DE"/><path d="M225.0 104Q235.0 94 238.0 102Q232.0 107 225.0 104Z" fill="#9AA6DE"/><path d="M225.0 88Q215.0 78 212.0 86Q218.0 91 225.0 88Z" fill="#9AA6DE"/><ellipse cx="225.0" cy="68.8" rx="2.9" ry="4.7" transform="rotate(0 225.0 68.8)" fill="#C9932A"/><ellipse cx="229.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(60 229.5 71.4)" fill="#C9932A"/><ellipse cx="229.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(120 229.5 76.6)" fill="#C9932A"/><ellipse cx="225.0" cy="79.2" rx="2.9" ry="4.7" transform="rotate(180 225.0 79.2)" fill="#C9932A"/><ellipse cx="220.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(240 220.5 76.6)" fill="#C9932A"/><ellipse cx="220.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(300 220.5 71.4)" fill="#C9932A"/><circle cx="225.0" cy="74.0" r="2.9" fill="#9AA6DE"/><circle cx="213.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="212.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="237.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="236.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="225.0" cy="146.0" r="3.6" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="223.9" cy="144.9" r="1.1" fill="#FFFFFF"/><g class="tassel" style="--i:4"><line x1="225.0" y1="162" x2="225.0" y2="176" stroke="#C9932A" stroke-width="1.5"/><path d="M221.0 176H229.0L231.0 190H219.0Z" fill="#C9932A" stroke="#3A0B14" stroke-width="1"/><circle cx="225.0" cy="175" r="3" fill="#C9932A"/></g></g><g class="flap" style="--i:5"><path d="M252 48H298V136Q298 150 275.0 162Q252 150 252 136Z" fill="#4F5B2A" stroke="#3A0B14" stroke-width="1.5"/><path d="M257 58H293V134Q293 146 275.0 154Q257 146 257 134Z" fill="none" stroke="#FBF3E2" stroke-width="1.1" stroke-dasharray="3 2.5"/><path d="M275.0 138C273.0 110 277.0 90 275.0 78" stroke="#C9932A" stroke-width="1.6" fill="none"/><path d="M275.0 120Q265.0 110 262.0 118Q268.0 123 275.0 120Z" fill="#C9932A"/><path d="M275.0 104Q285.0 94 288.0 102Q282.0 107 275.0 104Z" fill="#C9932A"/><path d="M275.0 88Q265.0 78 262.0 86Q268.0 91 275.0 88Z" fill="#C9932A"/><ellipse cx="275.0" cy="68.8" rx="2.9" ry="4.7" transform="rotate(0 275.0 68.8)" fill="#D98A9A"/><ellipse cx="279.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(60 279.5 71.4)" fill="#D98A9A"/><ellipse cx="279.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(120 279.5 76.6)" fill="#D98A9A"/><ellipse cx="275.0" cy="79.2" rx="2.9" ry="4.7" transform="rotate(180 275.0 79.2)" fill="#D98A9A"/><ellipse cx="270.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(240 270.5 76.6)" fill="#D98A9A"/><ellipse cx="270.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(300 270.5 71.4)" fill="#D98A9A"/><circle cx="275.0" cy="74.0" r="2.9" fill="#C9932A"/><circle cx="263.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="262.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="287.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="286.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="275.0" cy="146.0" r="3.6" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="273.9" cy="144.9" r="1.1" fill="#FFFFFF"/><g class="tassel" style="--i:5"><line x1="275.0" y1="162" x2="275.0" y2="176" stroke="#C9932A" stroke-width="1.5"/><path d="M271.0 176H279.0L281.0 190H269.0Z" fill="#D98A9A" stroke="#3A0B14" stroke-width="1"/><circle cx="275.0" cy="175" r="3" fill="#C9932A"/></g></g><g class="flap" style="--i:6"><path d="M302 48H348V136Q348 150 325.0 162Q302 150 302 136Z" fill="#C9932A" stroke="#3A0B14" stroke-width="1.5"/><path d="M307 58H343V134Q343 146 325.0 154Q307 146 307 134Z" fill="none" stroke="#FBF3E2" stroke-width="1.1" stroke-dasharray="3 2.5"/><path d="M325.0 138C323.0 110 327.0 90 325.0 78" stroke="#D98A9A" stroke-width="1.6" fill="none"/><path d="M325.0 120Q315.0 110 312.0 118Q318.0 123 325.0 120Z" fill="#D98A9A"/><path d="M325.0 104Q335.0 94 338.0 102Q332.0 107 325.0 104Z" fill="#D98A9A"/><path d="M325.0 88Q315.0 78 312.0 86Q318.0 91 325.0 88Z" fill="#D98A9A"/><ellipse cx="325.0" cy="68.8" rx="2.9" ry="4.7" transform="rotate(0 325.0 68.8)" fill="#6B1424"/><ellipse cx="329.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(60 329.5 71.4)" fill="#6B1424"/><ellipse cx="329.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(120 329.5 76.6)" fill="#6B1424"/><ellipse cx="325.0" cy="79.2" rx="2.9" ry="4.7" transform="rotate(180 325.0 79.2)" fill="#6B1424"/><ellipse cx="320.5" cy="76.6" rx="2.9" ry="4.7" transform="rotate(240 320.5 76.6)" fill="#6B1424"/><ellipse cx="320.5" cy="71.4" rx="2.9" ry="4.7" transform="rotate(300 320.5 71.4)" fill="#6B1424"/><circle cx="325.0" cy="74.0" r="2.9" fill="#D98A9A"/><circle cx="313.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="312.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="337.0" cy="60.0" r="3.2" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="336.0" cy="59.0" r="1.0" fill="#FFFFFF"/><circle cx="325.0" cy="146.0" r="3.6" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="323.9" cy="144.9" r="1.1" fill="#FFFFFF"/><g class="tassel" style="--i:6"><line x1="325.0" y1="162" x2="325.0" y2="176" stroke="#C9932A" stroke-width="1.5"/><path d="M321.0 176H329.0L331.0 190H319.0Z" fill="#6B1424" stroke="#3A0B14" stroke-width="1"/><circle cx="325.0" cy="175" r="3" fill="#C9932A"/></g></g><rect x="0" y="4" width="354" height="44" fill="#3A0B14"/><rect x="0" y="8.0" width="354" height="36.1" fill="#6B1424"/><path d="M0 11L4.0 8.5L8.0 11L12.0 8.5L16.0 11L20.0 8.5L24.0 11L28.0 8.5L32.0 11L36.0 8.5L40.0 11L44.0 8.5L48.0 11L52.0 8.5L56.0 11L60.0 8.5L64.0 11L68.0 8.5L72.0 11L76.0 8.5L80.0 11L84.0 8.5L88.0 11L92.0 8.5L96.0 11L100.0 8.5L104.0 11L108.0 8.5L112.0 11L116.0 8.5L120.0 11L124.0 8.5L128.0 11L132.0 8.5L136.0 11L140.0 8.5L144.0 11L148.0 8.5L152.0 11L156.0 8.5L160.0 11L164.0 8.5L168.0 11L172.0 8.5L176.0 11L180.0 8.5L184.0 11L188.0 8.5L192.0 11L196.0 8.5L200.0 11L204.0 8.5L208.0 11L212.0 8.5L216.0 11L220.0 8.5L224.0 11L228.0 8.5L232.0 11L236.0 8.5L240.0 11L244.0 8.5L248.0 11L252.0 8.5L256.0 11L260.0 8.5L264.0 11L268.0 8.5L272.0 11L276.0 8.5L280.0 11L284.0 8.5L288.0 11L292.0 8.5L296.0 11L300.0 8.5L304.0 11L308.0 8.5L312.0 11L316.0 8.5L320.0 11L324.0 8.5L328.0 11L332.0 8.5L336.0 11L340.0 8.5L344.0 11L348.0 8.5L352.0 11L356.0 8.5L360.0 11" fill="none" stroke="#C9932A" stroke-width="1.2"/><path d="M0 40L4.0 37.5L8.0 40L12.0 37.5L16.0 40L20.0 37.5L24.0 40L28.0 37.5L32.0 40L36.0 37.5L40.0 40L44.0 37.5L48.0 40L52.0 37.5L56.0 40L60.0 37.5L64.0 40L68.0 37.5L72.0 40L76.0 37.5L80.0 40L84.0 37.5L88.0 40L92.0 37.5L96.0 40L100.0 37.5L104.0 40L108.0 37.5L112.0 40L116.0 37.5L120.0 40L124.0 37.5L128.0 40L132.0 37.5L136.0 40L140.0 37.5L144.0 40L148.0 37.5L152.0 40L156.0 37.5L160.0 40L164.0 37.5L168.0 40L172.0 37.5L176.0 40L180.0 37.5L184.0 40L188.0 37.5L192.0 40L196.0 37.5L200.0 40L204.0 37.5L208.0 40L212.0 37.5L216.0 40L220.0 37.5L224.0 40L228.0 37.5L232.0 40L236.0 37.5L240.0 40L244.0 37.5L248.0 40L252.0 37.5L256.0 40L260.0 37.5L264.0 40L268.0 37.5L272.0 40L276.0 37.5L280.0 40L284.0 37.5L288.0 40L292.0 37.5L296.0 40L300.0 37.5L304.0 40L308.0 37.5L312.0 40L316.0 37.5L320.0 40L324.0 37.5L328.0 40L332.0 37.5L336.0 40L340.0 37.5L344.0 40L348.0 37.5L352.0 40L356.0 37.5L360.0 40" fill="none" stroke="#C9932A" stroke-width="1.2"/><circle cx="15.0" cy="26.0" r="5" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="13.5" cy="24.5" r="1.5" fill="#FFFFFF"/><ellipse cx="41.0" cy="21.8" rx="2.3" ry="3.8" transform="rotate(0 41.0 21.8)" fill="#D98A9A"/><ellipse cx="45.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(72 45.0 24.7)" fill="#D98A9A"/><ellipse cx="43.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(144 43.5 29.4)" fill="#D98A9A"/><ellipse cx="38.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(216 38.5 29.4)" fill="#D98A9A"/><ellipse cx="37.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(288 37.0 24.7)" fill="#D98A9A"/><circle cx="41.0" cy="26.0" r="2.3" fill="#C9932A"/><circle cx="67.0" cy="26.0" r="5" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="65.5" cy="24.5" r="1.5" fill="#FFFFFF"/><ellipse cx="93.0" cy="21.8" rx="2.3" ry="3.8" transform="rotate(0 93.0 21.8)" fill="#D98A9A"/><ellipse cx="97.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(72 97.0 24.7)" fill="#D98A9A"/><ellipse cx="95.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(144 95.5 29.4)" fill="#D98A9A"/><ellipse cx="90.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(216 90.5 29.4)" fill="#D98A9A"/><ellipse cx="89.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(288 89.0 24.7)" fill="#D98A9A"/><circle cx="93.0" cy="26.0" r="2.3" fill="#C9932A"/><circle cx="119.0" cy="26.0" r="5" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="117.5" cy="24.5" r="1.5" fill="#FFFFFF"/><ellipse cx="145.0" cy="21.8" rx="2.3" ry="3.8" transform="rotate(0 145.0 21.8)" fill="#D98A9A"/><ellipse cx="149.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(72 149.0 24.7)" fill="#D98A9A"/><ellipse cx="147.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(144 147.5 29.4)" fill="#D98A9A"/><ellipse cx="142.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(216 142.5 29.4)" fill="#D98A9A"/><ellipse cx="141.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(288 141.0 24.7)" fill="#D98A9A"/><circle cx="145.0" cy="26.0" r="2.3" fill="#C9932A"/><circle cx="171.0" cy="26.0" r="5" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="169.5" cy="24.5" r="1.5" fill="#FFFFFF"/><ellipse cx="197.0" cy="21.8" rx="2.3" ry="3.8" transform="rotate(0 197.0 21.8)" fill="#D98A9A"/><ellipse cx="201.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(72 201.0 24.7)" fill="#D98A9A"/><ellipse cx="199.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(144 199.5 29.4)" fill="#D98A9A"/><ellipse cx="194.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(216 194.5 29.4)" fill="#D98A9A"/><ellipse cx="193.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(288 193.0 24.7)" fill="#D98A9A"/><circle cx="197.0" cy="26.0" r="2.3" fill="#C9932A"/><circle cx="223.0" cy="26.0" r="5" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="221.5" cy="24.5" r="1.5" fill="#FFFFFF"/><ellipse cx="249.0" cy="21.8" rx="2.3" ry="3.8" transform="rotate(0 249.0 21.8)" fill="#D98A9A"/><ellipse cx="253.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(72 253.0 24.7)" fill="#D98A9A"/><ellipse cx="251.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(144 251.5 29.4)" fill="#D98A9A"/><ellipse cx="246.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(216 246.5 29.4)" fill="#D98A9A"/><ellipse cx="245.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(288 245.0 24.7)" fill="#D98A9A"/><circle cx="249.0" cy="26.0" r="2.3" fill="#C9932A"/><circle cx="275.0" cy="26.0" r="5" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="273.5" cy="24.5" r="1.5" fill="#FFFFFF"/><ellipse cx="301.0" cy="21.8" rx="2.3" ry="3.8" transform="rotate(0 301.0 21.8)" fill="#D98A9A"/><ellipse cx="305.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(72 305.0 24.7)" fill="#D98A9A"/><ellipse cx="303.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(144 303.5 29.4)" fill="#D98A9A"/><ellipse cx="298.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(216 298.5 29.4)" fill="#D98A9A"/><ellipse cx="297.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(288 297.0 24.7)" fill="#D98A9A"/><circle cx="301.0" cy="26.0" r="2.3" fill="#C9932A"/><circle cx="327.0" cy="26.0" r="5" fill="#E8E4DA" stroke="#C9932A" stroke-width="1.6"/><circle cx="325.5" cy="24.5" r="1.5" fill="#FFFFFF"/><ellipse cx="353.0" cy="21.8" rx="2.3" ry="3.8" transform="rotate(0 353.0 21.8)" fill="#D98A9A"/><ellipse cx="357.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(72 357.0 24.7)" fill="#D98A9A"/><ellipse cx="355.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(144 355.5 29.4)" fill="#D98A9A"/><ellipse cx="350.5" cy="29.4" rx="2.3" ry="3.8" transform="rotate(216 350.5 29.4)" fill="#D98A9A"/><ellipse cx="349.0" cy="24.7" rx="2.3" ry="3.8" transform="rotate(288 349.0 24.7)" fill="#D98A9A"/><circle cx="353.0" cy="26.0" r="2.3" fill="#C9932A"/><path d="M28 23.0L29.8 26.0L28 29.0L26.2 26.0Z" fill="#9AA6DE"/><path d="M54 23.0L55.8 26.0L54 29.0L52.2 26.0Z" fill="#9AA6DE"/><path d="M80 23.0L81.8 26.0L80 29.0L78.2 26.0Z" fill="#9AA6DE"/><path d="M106 23.0L107.8 26.0L106 29.0L104.2 26.0Z" fill="#9AA6DE"/><path d="M132 23.0L133.8 26.0L132 29.0L130.2 26.0Z" fill="#9AA6DE"/><path d="M158 23.0L159.8 26.0L158 29.0L156.2 26.0Z" fill="#9AA6DE"/><path d="M184 23.0L185.8 26.0L184 29.0L182.2 26.0Z" fill="#9AA6DE"/><path d="M210 23.0L211.8 26.0L210 29.0L208.2 26.0Z" fill="#9AA6DE"/><path d="M236 23.0L237.8 26.0L236 29.0L234.2 26.0Z" fill="#9AA6DE"/><path d="M262 23.0L263.8 26.0L262 29.0L260.2 26.0Z" fill="#9AA6DE"/><path d="M288 23.0L289.8 26.0L288 29.0L286.2 26.0Z" fill="#9AA6DE"/><path d="M314 23.0L315.8 26.0L314 29.0L312.2 26.0Z" fill="#9AA6DE"/><path d="M340 23.0L341.8 26.0L340 29.0L338.2 26.0Z" fill="#9AA6DE"/><path d="M1 46Q5 58 9 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M11 46Q15 58 19 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M21 46Q25 58 29 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M31 46Q35 58 39 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M41 46Q45 58 49 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M51 46Q55 58 59 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M61 46Q65 58 69 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M71 46Q75 58 79 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M81 46Q85 58 89 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M91 46Q95 58 99 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M101 46Q105 58 109 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M111 46Q115 58 119 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M121 46Q125 58 129 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M131 46Q135 58 139 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M141 46Q145 58 149 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M151 46Q155 58 159 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M161 46Q165 58 169 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M171 46Q175 58 179 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M181 46Q185 58 189 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M191 46Q195 58 199 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M201 46Q205 58 209 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M211 46Q215 58 219 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M221 46Q225 58 229 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M231 46Q235 58 239 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M241 46Q245 58 249 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M251 46Q255 58 259 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M261 46Q265 58 269 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M271 46Q275 58 279 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M281 46Q285 58 289 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M291 46Q295 58 299 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M301 46Q305 58 309 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M311 46Q315 58 319 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M321 46Q325 58 329 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M331 46Q335 58 339 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/><path d="M341 46Q345 58 349 46Z" fill="#FBF3E2" stroke="#3A0B14" stroke-width="0.7"/></svg></div>
+
+      <!-- ── HERO ── -->
+      <div class="k-wrap k-hero-block">
+        <section class="k-hero" aria-labelledby="k-title">
+          <div>
+            <h1 id="k-title" class="k-display k-in" style="--i:0">kārigaṛ</h1>
+            <p class="k-sub k-in" style="--i:1">A card game about the crafts of India, played on one phone passed around a table.</p>
+            <p class="k-hook k-in" style="--i:2">I set out to build a store for India’s craftspeople. Testing showed me the real problem: <em>most people had never heard of the crafts.</em> So I made a game.</p>
+            <div class="k-actions k-in" style="--i:3">
+              <a class="k-btn" data-cursor="play" href="https://ajdesignb.github.io/AJ-Github/Kaarigar/" target="_blank" rel="noopener">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+                Play the game
+              </a>
+              <a class="k-btn ghost" data-cursor="read" href="MM%20682_Karigar%20Case%20Study.pdf" target="_blank" rel="noopener">
+                <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z"/><path d="M6.5 8h4M6.5 10.5h4"/></svg>
+                Read the research paper
+              </a>
+            </div>
+          </div>
+          <div class="k-hero-art">
+            <img class="k-ph k-ph-back" src="karigar-cs/img/scr-welcome.webp" width="479" height="1000" alt="The kārigaṛ welcome screen: What the hands remember, the world must not forget." />
+            <img class="k-ph k-ph-front" src="karigar-cs/img/scr-complete.webp" width="480" height="1000" alt="Craft complete: Phulkari, with its story." />
+            <img class="k-hand" src="karigar-cs/img/hand.webp" width="700" height="1029" alt="" />
+          </div>
+        </section>
+
+        <dl class="k-snap k-in" style="--i:4">
+          <div><dt>Role</dt><dd><b>Solo.</b> Research, game design, cards and screens, code, testing</dd></div>
+          <div><dt>Timeline</dt><dd>MA thesis, two semesters. Digital build Nov–Dec 2026</dd></div>
+          <div><dt>Tools</dt><dd>Figma, Illustrator, HTML/CSS/JS, Claude, Gemini</dd></div>
+          <div><dt>Tested with</dt><dd><b>8 players</b> over 7–8 game nights, then <b>30+</b> on presentation day</dd></div>
+        </dl>
       </div>
+
+      <!-- ── 1. THE STORE ── -->
+      <section class="k-section">
+        <div class="k-wrap k-row">
+          <div class="k-prose">
+            <h2 class="k-h2">It started as a shop.</h2>
+            <p>My first instinct was simple: if a craft is dying because no one buys it, help people buy it.</p>
+            <p>I designed an <strong>artisan-first marketplace</strong>. Every maker verified through the Craft Council of India, every rupee they earned visible, every product carrying the name of the person who made it.</p>
+            <p>It was a good store.</p>
+          </div>
+          <figure class="k-figure">
+            <div class="k-phones k-phones-mkt">
+              <img src="karigar-cs/img/mkt-welcome.webp" width="436" height="904" alt="Marketplace onboarding: Heritage craft, made luxury by mastery." />
+              <img src="karigar-cs/img/mkt-taste.webp" width="437" height="906" alt="Marketplace taste quiz: What draws you to craft." />
+              <img src="karigar-cs/img/mkt-picks.webp" width="436" height="904" alt="Marketplace home: Influencer Picks with verified artisans." />
+            </div>
+            <figcaption class="k-cap k-cap-center">Where it started: onboarding, a taste quiz, and the home feed.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- ── 2. WHAT TESTING SHOWED ── -->
+      <section class="k-section">
+        <div class="k-wrap">
+          <div class="k-row k-row-first">
+            <div>
+              <h2 class="k-h2">People could buy a Phulkari shawl. They couldn’t tell me what it was.</h2>
+              <p class="k-quote">But what is it? Is it a shawl? Or a robe?</p>
+              <p class="k-cap">The question I kept hearing in marketplace tests.</p>
+            </div>
+            <div class="k-prose">
+              <p>In testing, people browsed and “bought” without any trouble. The interface worked; the idea behind it didn’t.</p>
+              <p>I’d assumed the problem was demand. But most of the people I tested with had never heard of these crafts at all. <strong>You can’t want something you don’t know exists</strong>, and a better product page wasn’t going to fix that.</p>
+            </div>
+          </div>
+          <div class="k-ba">
+            <figure>
+              <div class="k-ba-ph"><img src="karigar-cs/img/mkt-picks.webp" width="436" height="904" alt="Before: the marketplace home screen." /></div>
+              <figcaption><b>Before: a store</b>You buy the object.</figcaption>
+            </figure>
+            <figure>
+              <div class="k-ba-ph"><img src="karigar-cs/img/scr-complete.webp" width="480" height="1000" alt="After: a completed Phulkari craft with its story in the game." /></div>
+              <figcaption><b>After: a game</b>You meet the craft.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 3. WHAT'S AT STAKE (focal moment) ── -->
+      <section class="k-section">
+        <div class="k-wrap">
+          <div class="k-row">
+            <div>
+              <h2 class="k-h2">India’s crafts are fading, quietly.</h2>
+              <p class="k-stat"><span class="k-accent">8</span> lakh</p>
+              <p class="k-stat-note">fewer handloom workers in a decade: about 4.33 million in 2009–10, about 3.52 million in 2019–20.</p>
+              <p class="k-cap">Source: Handloom Census of India, 3rd and 4th editions, Ministry of Textiles.</p>
+            </div>
+            <div class="k-prose">
+              <p>Nobody announces that kind of loss. It shows up as a workshop that doesn’t reopen, or a son who takes a job in the city instead.</p>
+              <p>Each craft is deeply local. Phulkari belongs to Punjab, Ajrakh to Kutch, Blue Pottery to Jaipur, and the techniques often live in a handful of families. Yet most people I spoke to couldn’t name them.</p>
+              <p>I grew up around the artisans of Jaipur. I’ve seen how much goes into every piece. <strong>The opportunity wasn’t selling more of these things. It was getting people to know them</strong>, in a way they’d still remember a week later.</p>
+            </div>
+          </div>
+          <ul class="k-crafts" aria-label="Eight crafts from the game, fading from left to right">
+            <li><img src="karigar-cs/img/craft-phulkari.webp" width="420" height="611" loading="lazy" alt="Phulkari craft card" /><span>Phulkari</span></li>
+            <li><img src="karigar-cs/img/craft-kathputli.webp" width="420" height="611" loading="lazy" alt="Kathputli craft card" /><span>Kathputli</span></li>
+            <li><img src="karigar-cs/img/craft-bluepottery.webp" width="420" height="611" loading="lazy" alt="Blue Pottery craft card" /><span>Blue Pottery</span></li>
+            <li><img src="karigar-cs/img/craft-chamba.webp" width="420" height="611" loading="lazy" alt="Chamba Rumaal craft card" /><span>Chamba Rumaal</span></li>
+            <li><img src="karigar-cs/img/craft-ajrakh.webp" width="420" height="611" loading="lazy" alt="Ajrakh craft card" /><span>Ajrakh</span></li>
+            <li><img src="karigar-cs/img/craft-kaleen.webp" width="420" height="611" loading="lazy" alt="Kaleen craft card" /><span>Kaleen</span></li>
+            <li><img src="karigar-cs/img/craft-taamba.webp" width="420" height="611" loading="lazy" alt="Taamba craft card" /><span>Taamba</span></li>
+            <li><img src="karigar-cs/img/craft-mojari.webp" width="420" height="611" loading="lazy" alt="Mojari craft card" /><span>Mojari</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ── 4. THE PIVOT ── -->
+      <section class="k-section">
+        <div class="k-wrap">
+          <div class="k-row">
+            <div>
+              <h2 class="k-h2">What clicked: paper cards at game night.</h2>
+            </div>
+            <div class="k-prose">
+              <p>Letting go of weeks of marketplace work was hard, and for a while I wasn’t sure what should replace it. An app full of craft information felt like a textbook nobody would open.</p>
+              <p>Then I tested a few hand-drawn cards with friends around a table. People argued over who got the last indigo card. <strong>They were learning about Ajrakh without anyone asking them to.</strong></p>
+            </div>
+          </div>
+          <figure class="k-figure k-flow">
+            <img class="k-evo" src="karigar-cs/img/evolution.jpg?v=2" width="1400" height="438"
+                 alt="Four versions side by side: hand-drawn paper cards, the laptop build, the first phone build, and today's game." />
+            <figcaption class="k-cap">Paper → laptop build → first phone build → today. Each version cheap enough to throw away.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- ── 5. INSIGHTS ── -->
+      <section class="k-section">
+        <div class="k-wrap">
+          <h2 class="k-h2">Three things that steered the game.</h2>
+          <div class="k-insights-wrap">
+            <ul class="k-insights">
+            <li>
+              <h3 class="k-h3">People were missing the story, not the product.</h3>
+              <p>They could see the object, but nothing on the page told them what it actually was. So in the game, the story is the reward.</p>
+            </li>
+            <li>
+              <h3 class="k-h3">Crafts fade for specific, repeatable reasons.</h3>
+              <p>Floods, middlemen, factory copies, scarce materials, apprentices leaving. Kerala’s 2018 floods wrecked 273 handlooms in Chendamangalam alone. Each one became a disruption card carrying one real fact.</p>
+            </li>
+            <li>
+              <h3 class="k-h3">Craft is learned beside someone.</h3>
+              <p>More than 72% of India’s handloom workers are women, mostly weaving at home, and skills pass down through families. That pushed me away from a solo app and toward one table, played together.</p>
+            </li>
+          </ul>
+            <div class="k-rain" aria-label="Disruption and helper cards from the game">
+              <div class="k-rain-card" style="left:6%;top:4%"><img src="karigar-cs/img/disruption-flood.webp" width="420" height="529" loading="lazy" draggable="false" alt="Monsoon Flood disruption card" style="--r:-12deg" /></div>
+              <div class="k-rain-card" style="left:50%;top:0%"><img src="karigar-cs/img/disruption-factory.webp" width="420" height="529" loading="lazy" draggable="false" alt="Factory Copy disruption card" style="--r:10deg" /></div>
+              <div class="k-rain-card" style="left:30%;top:29%"><img src="karigar-cs/img/helper-family.webp" width="420" height="529" loading="lazy" draggable="false" alt="Family Hands helper card" style="--r:-5deg" /></div>
+              <div class="k-rain-card" style="left:2%;top:52%"><img src="karigar-cs/img/disruption-middleman.webp" width="420" height="529" loading="lazy" draggable="false" alt="The Middleman disruption card" style="--r:9deg" /></div>
+              <div class="k-rain-card" style="left:54%;top:55%"><img src="karigar-cs/img/helper-gi.webp" width="420" height="529" loading="lazy" draggable="false" alt="GI Tag helper card" style="--r:-9deg" /></div>
+              <div class="k-rain-card" style="left:28%;top:77%"><img src="karigar-cs/img/disruption-apprentice.webp" width="420" height="529" loading="lazy" draggable="false" alt="Apprentice Leaves disruption card" style="--r:6deg" /></div>
+              <p class="k-rain-hint" aria-hidden="true">Go on, move them around.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 6. DECISIONS ── -->
+      <section class="k-section">
+        <div class="k-wrap">
+          <h2 class="k-h2">Three decisions, and what each one cost.</h2>
+
+          <div class="k-row k-decision">
+            <div>
+              <h3 class="k-h3">One shared phone instead of a phone each.</h3>
+              <dl class="k-why">
+                <div><dt>Instead of</dt><dd>Online multiplayer on separate phones, or a single-player app.</dd></div>
+                <div><dt>Why</dt><dd>On one shared screen, the table reacts together, and someone always asks “wait, what’s Ajrakh?” It also meant no server, no accounts, no install. Scan a QR and play.</dd></div>
+                <div><dt>Trade-off</dt><dd>Hands must stay secret, so every turn ends on a pass-the-phone screen. One extra step.</dd></div>
+              </dl>
+            </div>
+            <figure class="k-figure k-stage">
+              <div class="k-phones"><img src="karigar-cs/img/scr-pass.webp" width="480" height="1000" alt="The pass-the-phone screen: Pass the phone to Player 1. Everyone else, look away." /></div>
+            </figure>
+          </div>
+
+          <div class="k-row k-decision flip">
+            <div>
+              <h3 class="k-h3">Real-world pressures as game rules, not as information.</h3>
+              <dl class="k-why">
+                <div><dt>Instead of</dt><dd>A fact screen or a quiz after each round.</dd></div>
+                <div><dt>Why</dt><dd>You don’t feel a flood when you read about one. You feel it when it takes half your materials. The fact arrives in that moment, so it lands.</dd></div>
+                <div><dt>Trade-off</dt><dd>Disruptions can feel unfair, so I balanced them with helper cards and kept each fact to one line.</dd></div>
+              </dl>
+            </div>
+            <figure class="k-figure k-stage">
+              <div class="k-phones">
+                <img src="karigar-cs/img/scr-flood.webp" width="480" height="1000" alt="A Monsoon Flood disruption: lose half your resource cards, with a real fact about Kerala's 2018 floods." />
+                <img src="karigar-cs/img/scr-helper.webp" width="480" height="1000" alt="A Family Hands helper card, with a real fact about women in handloom." />
+              </div>
+            </figure>
+          </div>
+
+          <div class="k-row k-decision">
+            <div>
+              <h3 class="k-h3">Learning about a craft is the reward for finishing it.</h3>
+              <dl class="k-why">
+                <div><dt>Instead of</dt><dd>Craft information upfront, or in tabs players open themselves.</dd></div>
+                <div><dt>Why</dt><dd>Facts on a rules screen get skipped; a story you earned gets read. I first built the story as tabs, then changed it to one short excerpt, because players weren’t opening the tabs.</dd></div>
+                <div><dt>Trade-off</dt><dd>Players only meet the crafts they finish, so not every craft is seen in one game.</dd></div>
+              </dl>
+            </div>
+            <figure class="k-figure k-stage">
+              <div class="k-fan">
+                <img class="k-fan-card c1" src="karigar-cs/img/craft-chamba.webp" width="420" height="611" alt="" />
+                <img class="k-fan-card c2" src="karigar-cs/img/craft-bluepottery.webp" width="420" height="611" alt="" />
+                <img class="k-ph-solo" src="karigar-cs/img/scr-complete.webp" width="480" height="1000" alt="Craft complete: finishing Phulkari opens what it is, how it is made, who makes it, and their story." />
+              </div>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 7. TESTING ── -->
+      <section class="k-section">
+        <div class="k-wrap">
+          <h2 class="k-h2">Tested at game night, every other weekend.</h2>
+          <div class="k-nums">
+            <div><b>8</b><span>players across 7–8 game nights</span></div>
+            <div><b>30+</b><span>people played the live game on presentation day</span></div>
+            <div><b>~15</b><span>minutes a game, 2–4 players</span></div>
+          </div>
+          <ul class="k-voices" aria-label="Things players said">
+            <li>Wait, what’s Ajrakh?</li>
+            <li>A flood? Again?</li>
+            <li>Blue Pottery is from Jaipur? I lived there for three whole years!</li>
+            <li>Here, enjoy my only silk thread.</li>
+            <li>This is so cool, let’s go again!</li>
+          </ul>
+          <table class="k-table">
+            <thead><tr><th scope="col">What I saw</th><th scope="col">What I changed</th></tr></thead>
+            <tbody>
+              <tr><td>Players froze on keep-or-discard because they couldn’t remember what their crafts needed</td><td>A slide-down sheet to peek at your hand and crafts before choosing</td></tr>
+              <tr><td>Players weren’t opening the craft story tabs</td><td>One short excerpt with all five headings, shown the moment a craft is finished</td></tr>
+              <tr><td>Games ran too long and the energy dropped</td><td>A finish line: first to 3 crafts (2 players) or 2 crafts (3–4) triggers one last round</td></tr>
+              <tr><td>On the iPad, decks looked like tiny icons with dead space between them</td><td>A new tablet layout from my own sketch, with bigger decks and piles</td></tr>
+              <tr><td>Player circles with initials felt impersonal</td><td>Four kārigar avatars, with happy and sad faces at the end</td></tr>
+              <tr><td>Disruptions had no feedback beyond text</td><td>A sound for each draw, disruption, helper and finished craft</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ── 8. THE LOOK ── -->
+      <section class="k-section">
+        <div class="k-wrap">
+          <div class="k-row">
+            <h2 class="k-h2">India was never minimal.</h2>
+            <div class="k-prose">
+              <p>I avoided a clean, neutral UI and let the crafts set the look. The palette comes from a <strong>Mughal-painted ludo board</strong>, and the banner on every screen from <strong>Gujarati torans</strong>. Eighteen material colours, checked for contrast and colour blindness.</p>
+              <ul class="k-swatches" aria-label="Palette">
+                <li style="background:#F3E6CC"></li><li style="background:#6E1626"></li><li style="background:#C9962B"></li>
+                <li style="background:#DE8FA6"></li><li style="background:#5E6B2E"></li><li style="background:#93A6E6"></li>
+              </ul>
+            </div>
+          </div>
+          <div class="k-cardstrip" aria-label="All ten craft cards and what each one needs">
+            <div class="k-strip-card" tabindex="0" aria-label="Phulkari: needs 1 khadar, 2 silk thread"><img src="karigar-cs/img/craft-phulkari.webp" width="420" height="611" loading="lazy" alt="" /><div class="k-pills" aria-hidden="true"><span class="k-pill" style="--c:#648547;--d:0"><i></i>Khadar 1/1</span><span class="k-pill" style="--c:#7E5930;--d:1"><i></i>Silk thread 2/2</span></div></div>
+            <div class="k-strip-card" tabindex="0" aria-label="Kathputli: needs 1 wood, 1 cotton, 1 paint, 1 thread"><img src="karigar-cs/img/craft-kathputli.webp" width="420" height="611" loading="lazy" alt="" /><div class="k-pills" aria-hidden="true"><span class="k-pill" style="--c:#887707;--d:0"><i></i>Wood 1/1</span><span class="k-pill" style="--c:#104134;--d:1"><i></i>Cotton 1/1</span><span class="k-pill" style="--c:#E0295A;--d:2"><i></i>Paint 1/1</span><span class="k-pill" style="--c:#238B23;--d:3"><i></i>Thread 1/1</span></div></div>
+            <div class="k-strip-card" tabindex="0" aria-label="Blue Pottery: needs 2 quartz, 1 powdered glass, 1 cobalt"><img src="karigar-cs/img/craft-bluepottery.webp" width="420" height="611" loading="lazy" alt="" /><div class="k-pills" aria-hidden="true"><span class="k-pill" style="--c:#6E6E74;--d:0"><i></i>Quartz 2/2</span><span class="k-pill" style="--c:#078888;--d:1"><i></i>Powdered glass 1/1</span><span class="k-pill" style="--c:#0C7CDF;--d:2"><i></i>Cobalt 1/1</span></div></div>
+            <div class="k-strip-card" tabindex="0" aria-label="Chamba Rumaal: needs 2 silk thread, 1 mulmul, 1 khadar"><img src="karigar-cs/img/craft-chamba.webp" width="420" height="611" loading="lazy" alt="" /><div class="k-pills" aria-hidden="true"><span class="k-pill" style="--c:#7E5930;--d:0"><i></i>Silk thread 2/2</span><span class="k-pill" style="--c:#B13BCE;--d:1"><i></i>Mulmul 1/1</span><span class="k-pill" style="--c:#648547;--d:2"><i></i>Khadar 1/1</span></div></div>
+            <div class="k-strip-card" tabindex="0" aria-label="Ajrakh Print: needs 1 cotton, 2 indigo, 1 wood block"><img src="karigar-cs/img/craft-ajrakh.webp" width="420" height="611" loading="lazy" alt="" /><div class="k-pills" aria-hidden="true"><span class="k-pill" style="--c:#104134;--d:0"><i></i>Cotton 1/1</span><span class="k-pill" style="--c:#091DA5;--d:1"><i></i>Indigo 2/2</span><span class="k-pill" style="--c:#0E3B62;--d:2"><i></i>Wood block 1/1</span></div></div>
+            <div class="k-strip-card" tabindex="0" aria-label="Kaleen: needs 2 wool, 1 silk thread, 1 natural dye"><img src="karigar-cs/img/craft-kaleen.webp" width="420" height="611" loading="lazy" alt="" /><div class="k-pills" aria-hidden="true"><span class="k-pill" style="--c:#DF440C;--d:0"><i></i>Wool 2/2</span><span class="k-pill" style="--c:#7E5930;--d:1"><i></i>Silk thread 1/1</span><span class="k-pill" style="--c:#59307E;--d:2"><i></i>Natural dye 1/1</span></div></div>
+            <div class="k-strip-card" tabindex="0" aria-label="Taamba Copperware: needs 3 copper, 1 charcoal"><img src="karigar-cs/img/craft-taamba.webp" width="420" height="611" loading="lazy" alt="" /><div class="k-pills" aria-hidden="true"><span class="k-pill" style="--c:#880707;--d:0"><i></i>Copper 3/3</span><span class="k-pill" style="--c:#41102E;--d:1"><i></i>Charcoal 1/1</span></div></div>
+            <div class="k-strip-card" tabindex="0" aria-label="Mojari: needs 2 leather, 1 thread, 1 silk thread"><img src="karigar-cs/img/craft-mojari.webp" width="420" height="611" loading="lazy" alt="" /><div class="k-pills" aria-hidden="true"><span class="k-pill" style="--c:#4E1304;--d:0"><i></i>Leather 2/2</span><span class="k-pill" style="--c:#238B23;--d:1"><i></i>Thread 1/1</span><span class="k-pill" style="--c:#7E5930;--d:2"><i></i>Silk thread 1/1</span></div></div>
+            <div class="k-strip-card" tabindex="0" aria-label="Paabu Boots: needs 2 wool, 1 felt, 1 thread"><img src="karigar-cs/img/craft-paabu.webp" width="420" height="611" loading="lazy" alt="" /><div class="k-pills" aria-hidden="true"><span class="k-pill" style="--c:#DF440C;--d:0"><i></i>Wool 2/2</span><span class="k-pill" style="--c:#BC4E90;--d:1"><i></i>Felt 1/1</span><span class="k-pill" style="--c:#238B23;--d:2"><i></i>Thread 1/1</span></div></div>
+            <div class="k-strip-card" tabindex="0" aria-label="Wood Carving: needs 2 wood, 1 paint"><img src="karigar-cs/img/craft-woodcarving.webp" width="420" height="611" loading="lazy" alt="" /><div class="k-pills" aria-hidden="true"><span class="k-pill" style="--c:#887707;--d:0"><i></i>Wood 2/2</span><span class="k-pill" style="--c:#E0295A;--d:1"><i></i>Paint 1/1</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 9. HOW IT PLAYS ── -->
+      <section class="k-section">
+        <div class="k-wrap">
+          <h2 class="k-h2">How it plays.</h2>
+          <p class="k-lede">Collect the materials, finish the craft, and don’t leave anything unfinished when the season ends. Whatever you haven’t finished fades, and costs you.</p>
+          <figure class="k-figure k-flow">
+            <ol class="k-steps"><li><img src="karigar-cs/img/scr-pass.webp" width="480" height="1000" loading="lazy" alt="Pass the phone screen" /><b>1 · Pass the phone</b><span>Others look away</span></li><li><img src="karigar-cs/img/scr-turn.webp" width="480" height="1000" loading="lazy" alt="Turn screen with decks and piles" /><b>2 · Make one move</b><span>Drag from a deck or a pile</span></li><li><img src="karigar-cs/img/scr-keep.webp" width="480" height="1000" loading="lazy" alt="Keep one, discard one screen" /><b>3 · Keep one, discard one</b><span>Slide down to check your crafts</span></li><li><img src="karigar-cs/img/scr-complete.webp" width="480" height="1000" loading="lazy" alt="Craft complete screen" /><b>4 · Craft complete</b><span>Coins and the story</span></li></ol>
+            <figcaption class="k-cap">One turn.</figcaption>
+          </figure>
+          <figure class="k-figure k-flow">
+            <ol class="k-steps"><li><img src="karigar-cs/img/scr-welcome.webp" width="480" height="1000" loading="lazy" alt="Welcome screen" /><b>1 · Welcome</b><span>Set the craft-fair mood</span></li><li><img src="karigar-cs/img/scr-choose.webp" width="480" height="1000" loading="lazy" alt="Choose your kārigar screen" /><b>2 · Choose a kārigar</b><span>Names and avatars</span></li><li><img src="karigar-cs/img/scr-lastround.webp" width="480" height="1000" loading="lazy" alt="Last round screen" /><b>3 · The last round</b><span>First to 3 crafts (2 players) or 2 (3–4)</span></li><li><img src="karigar-cs/img/scr-wins.webp" width="480" height="1000" loading="lazy" alt="Player 1 wins screen" /><b>4 · The season is over</b><span>Unfinished crafts fade</span></li></ol>
+            <figcaption class="k-cap">One season.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- ── 10. REFLECTION + CLOSE ── -->
+      <section class="k-section">
+        <div class="k-wrap">
+          <div class="k-row">
+            <h2 class="k-h2">What I’m taking with me.</h2>
+            <div class="k-prose">
+              <p><strong>Test sooner, with less.</strong> A few paper cards at a game night taught me more than weeks of screens did.</p>
+              <p><strong>Listen to the room.</strong> The best feedback wasn’t an answer to a question. It was someone saying “I’m from Jaipur!” in the middle of a game.</p>
+              <p><strong>Design with AI on my own terms.</strong> Claude helped me build it and Gemini drew the avatars, but every rule, every look and every cut was my call.</p>
+              <p>Next: a printed deck, artisans telling their stories in their own words, and players who’ve never heard of these crafts.</p>
+            </div>
+          </div>
+
+          <div class="k-close k-section">
+            <div>
+              <h2 class="k-h2">Keep a craft from fading.</h2>
+              <p class="k-lede">Best on a phone, with friends. Scan the code or open it here.</p>
+              <div class="k-actions">
+                <a class="k-btn" data-cursor="play" href="https://ajdesignb.github.io/AJ-Github/Kaarigar/" target="_blank" rel="noopener">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+                  Play kārigaṛ
+                </a>
+                <a class="k-btn ghost" data-cursor="read" href="MM%20682_Karigar%20Case%20Study.pdf" target="_blank" rel="noopener">Read the research paper</a>
+              </div>
+            </div>
+            <div class="k-qr"><img src="karigar-cs/img/qr.png" width="712" height="842" loading="lazy" alt="QR code linking to the kārigaṛ game." /></div>
+          </div>
+        </div>
+      </section>
     </main>
 
-    <!-- ===== FOOTER · signed-off ledger ===== -->
     <footer class="footer footer-b">
       <p class="footer-b-tag">made with too MUCH coffee &amp; p5.js in the bay <span class="cup">☕</span></p>
-
       <div class="footer-b-row">
         <span class="footer-b-loc">SAN JOSE, CA</span>
         <span class="footer-b-sep">—</span>
@@ -98,17 +387,19 @@
           <a href="Aashi_Jain_Resume.pdf" download><span class="dl-arrow">↓</span> Resume</a>
         </span>
       </div>
-
       <p class="footer-b-legal">© 2026 Aashi Jain — all rights (and a few wrongs) reserved</p>
     </footer>
 
-    <!-- header clock widget -->
+    <div id="k-cursor-layer" aria-hidden="true"></div>
+
     <script src="clock.js?v=1"></script>
-    <!-- p5 library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
-    <!-- karigar sketch -->
     <script src="theme.js?v=1"></script>
     <script src="cursor.js?v=1"></script>
-    <script src="karigar-sketch.js?v=8"></script>
+    <script src="karigar-cs/cursor-grab.js?v=1"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/Draggable.min.js"></script>
+    <script src="karigar-cs/karigar-cs.js?v=8"></script>
   </body>
 </html>
