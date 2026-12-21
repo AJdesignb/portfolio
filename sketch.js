@@ -548,12 +548,11 @@ function drawMobile() {
 
   textFont(fontB);
   textSize(17 * sf);
+  textLeading(23 * sf);
   fill(fg[0], fg[1], fg[2], 230);
   const introY = (M_HERO_TOP + 160) * sf;
-  text("Like what you see?", padX * sf, introY);
-  text("Let's turn ideas into reality.", padX * sf, introY + 22 * sf);
-  text("Whether you're here to explore", padX * sf, introY + 52 * sf);
-  text("or collaborate, let's get in touch!", padX * sf, introY + 74 * sf);
+  text("I craft experiences that are", padX * sf, introY);
+  text("intuitive to use and easy to love.", padX * sf, introY + 23 * sf);
   pop();
 
   // (3) Full-width wave art below the text, above the strip.
@@ -814,10 +813,9 @@ function draw() {
   text("Storyteller", 130 * scaleFactor, 200 * scaleFactor);
   
   textFont(fontB);
-  textSize(60 * scaleFactor);
-  text("Like what you see? Let's turn ideas into reality.", 135 * scaleFactor, 280 * scaleFactor);
-  text("Whether you're here to explore or collaborate,", 135 * scaleFactor, 330 * scaleFactor);
-  text("Let's get in touch!", 280 * scaleFactor, 380 * scaleFactor);
+  textSize(56 * scaleFactor);
+  text("I craft experiences that are intuitive to use", 135 * scaleFactor, 280 * scaleFactor);
+  text("and easy to love.", 285 * scaleFactor, 338 * scaleFactor);
 
   image(bgimg, 0, 0, width, 890 * scaleFactor);
   image(Starimg, 10 * scaleFactor, 135 * scaleFactor, 130 * scaleFactor, 130 * scaleFactor);
