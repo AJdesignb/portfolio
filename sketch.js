@@ -322,6 +322,7 @@ let MBimg;
 let BCimg;
 let MAimg;
 let SAimg;
+let TYimg;
 let HWimg;
 let KRimg;
 let KRgameImg;    // Karigar game preview (shown in the expanded Karigar bar → links to the game)
@@ -349,6 +350,7 @@ let SKILL_TEXT_SIZE = 96;
 const balancingLink = "balancingconnections.html";
 const momentsLink = "momentsapp.html";
 const soundaidLink  = "SoundAid.html";
+const tyibLink      = "thisyearinbooks.html";
 const projectLink = "hastashilp.html";
 const hoshLink = "hoshruba.html";
 const daredevilLink = "daredevil.html";
@@ -438,6 +440,7 @@ function preload() {
   BCimg = loadImage("BCimg.png");
   MAimg = loadImage("MAimg.png");
   SAimg = loadImage("SAimg.png");
+  TYimg = loadImage("TYimg.png");
   HSimg = loadImage("HSimg.png");
   Hoshimg = loadImage("Hoshimg.png");
   DDimg = loadImage("DDimg.png");
@@ -1773,6 +1776,12 @@ function projectList() {
       title: "SOUND AID", titleSize: 92,
       byline: "Sound-based interactions that help people with visual impairments navigate complex spaces with confidence.",
       keywords: ["Accessibility", "Auditory UX", "Prototyping", "User Testing"] },
+    { id: "tyib", link: tyibLink, img: TYimg,
+      imgScale: 0.9, imgOffsetX: 0, imgOffsetY: 4, imgBleed: true, tint: [243, 168, 71],
+      mScale: 0.94, mOffY: 16,                 // mobile: wide art, keep side margins, sit lower
+      title: "THIS YEAR IN BOOKS", titleSize: 92,
+      byline: "Amazon India's year-end books storefront, designed as a newspaper.",
+      keywords: ["Product Design", "Art Direction", "Motion", "E-commerce"] },
     { id: "haywards", link: haywardsLink, img: HWimg, tint: [244, 148, 193], mCover: true, mTopInset: 28,
       title: "HAYWARDS", titleSize: 92,
       byline: "A modern-retro rebrand of Haywards 5000 packaging — bringing back the old with a fresh twist, a la The Archies.",
