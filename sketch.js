@@ -544,6 +544,7 @@ function setup() {
   }, { passive: true });
   window.addEventListener("touchend", (e) => {
     if (!isMobile) return;
+    if (onPageChrome(e.target)) return;        // tap on the header, not a card
     const scrolled = Math.abs((window.scrollY || 0) - tStartScroll) > 4;
     if (tMoved || scrolled) return;            // was a scroll, not a tap
     const t = e.changedTouches && e.changedTouches[0];
@@ -1098,6 +1099,8 @@ function draw() {
   // Shared cursor: play-triangle over games (Karigar preview, perched bird),
   // eye over other clickable areas. Home passes the live-pointer position so the
   // cursor tracks during wheel-scroll (in-flow canvas).
+  // Over the header: only its own links/buttons count, not the bars beneath it.
+  if (pointerOnChrome) { isHovering = pointerOnControl; cursorLabel = ""; }
   { const lc = liveCursor(); drawPortfolioCursor(cursorLabel || (isHovering ? "eye" : ""), lc.x, lc.y); }
 }
 
@@ -1858,7 +1861,8 @@ function drawProjectBar(p, topYDesign, offsetY) {
   const screenTop = barTopY + offsetY;
   // Active if hovered by mouse OR focused via the keyboard nav.
   const isOver =
-    (mouseX >= x0 && mouseX <= x1 &&
+    (!pointerOnChrome &&
+     mouseX >= x0 && mouseX <= x1 &&
      mouseY >= screenTop && mouseY <= screenTop + barH) ||
     (focusedProject === p.id);
   if (barHover[p.id] === undefined) barHover[p.id] = 0;
@@ -2222,10 +2226,26 @@ function drawSkillWords() {
 // MOUSE
 // ─────────────────────────────────────────────────────────────────────────────
 
-function mousePressed() {
+// True when the pointer is on the site header (or any real link/button laid
+// over the canvas). The header is see-through glass, so the canvas keeps
+// drawing under it, but clicks and hovers there must not reach the projects.
+function onPageChrome(el) {
+  return !!(el && el.closest && el.closest(".site-header, a, button, input, select, textarea, label"));
+}
+let pointerOnChrome = false, pointerOnControl = false;
+window.addEventListener("pointermove", (e) => {
+  pointerOnChrome = onPageChrome(e.target);
+  pointerOnControl = !!(e.target && e.target.closest && e.target.closest("a, button"));
+}, { passive: true });
+window.addEventListener("pointerleave", () => { pointerOnChrome = false; });
+
+function mousePressed(e) {
   // Mobile taps are handled by the touchstart/touchend listeners (which can tell
   // a real tap from a scroll), so skip all canvas hit-testing here on mobile.
   if (isMobile) return;
+  // A click on the frosted header (theme toggle, nav, clock…) belongs to the
+  // header only — never to the project drawn underneath it.
+  if (onPageChrome(e && e.target)) return;
 
   // Perched birdy — opens the Birdy Game in a new tab (checked before bars).
   if (birdHitArea &&
