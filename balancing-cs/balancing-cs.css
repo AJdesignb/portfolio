@@ -323,3 +323,12 @@ body.b-cs[data-theme="dark"] .b-people button[aria-selected="true"] { color: #07
   .b-forces .push h3 { text-align: left; } .b-forces .push .b-chips { justify-content: flex-start; }
   .b-fulcrum { display: none; }
 }
+
+/* ── The portfolio's sky behind the hero: night + stars (dark) / drifting clouds (light).
+   Drawn by balancing-sky.js on one fixed canvas that fades out as the hero scrolls away. ── */
+.b-sky { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; }  /* lvh: stays put while the phone address bar moves */
+.b-sky.is-night { background: #0f0f0f; }
+.b-sky canvas { display: block; position: static !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; }
+.b-main, .footer { position: relative; z-index: 1; }
+/* Description + buttons start right under the heading instead of centring on the tall swing. */
+.b-hero { align-items: start; }
