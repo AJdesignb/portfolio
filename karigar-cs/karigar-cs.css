@@ -435,3 +435,10 @@ body.k-cs[data-theme="dark"] { letter-spacing: 0.005em; }
 }
 .k-rain.is-live .k-rain-hint { opacity: 1; transform: none; }
 @media (max-width: 900px) { .k-insights-wrap { grid-template-columns: 1fr; } .k-rain { display: none; } }
+
+/* ── The portfolio's sky behind the hero: night + stars (dark) / drifting clouds (light).
+   Drawn by karigar-sky.js on one fixed canvas that fades out as the hero scrolls away. ── */
+.k-sky { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; }  /* lvh: stays put while the phone address bar moves */
+.k-sky.is-night { background: #0f0f0f; }
+.k-sky canvas { display: block; position: static !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; }
+.k-main, .footer { position: relative; z-index: 1; }
